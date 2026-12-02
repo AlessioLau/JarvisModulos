@@ -1,0 +1,32 @@
+{
+  "name": "Jarvis Finanzas - Control ARS/USD",
+  "short_name": "Jarvis Finanzas",
+  "description": "Módulo de finanzas personales ARS/USD con presupuestos, metas de ahorro, gastos fijos y cuotas",
+  "start_url": "/",
+  "id": "/jarvis-finanzas",
+  "display": "standalone",
+  "background_color": "#0b0f19",
+  "theme_color": "#0b0f19",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["finance", "productivity"]
+}

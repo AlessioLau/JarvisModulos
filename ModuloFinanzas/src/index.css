@@ -1,0 +1,128 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background-color: #0b0f19;
+  color: #f1f5f9;
+  font-family: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  overflow-x: hidden;
+}
+
+/* Custom 3D Duolingo Buttons */
+.duo-btn-green {
+  background-color: #58cc02;
+  box-shadow: 0 4px 0 #46a302;
+  transition: all 0.1s ease-in-out;
+}
+.duo-btn-green:hover {
+  filter: brightness(1.06);
+}
+.duo-btn-green:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #46a302;
+}
+
+.duo-btn-emerald {
+  background-color: #10b981;
+  box-shadow: 0 4px 0 #059669;
+  transition: all 0.1s ease-in-out;
+}
+.duo-btn-emerald:hover {
+  filter: brightness(1.06);
+}
+.duo-btn-emerald:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #059669;
+}
+
+.duo-btn-cyan {
+  background-color: #06b6d4;
+  box-shadow: 0 4px 0 #0891b2;
+  transition: all 0.1s ease-in-out;
+}
+.duo-btn-cyan:hover {
+  filter: brightness(1.06);
+}
+.duo-btn-cyan:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #0891b2;
+}
+
+.duo-btn-amber {
+  background-color: #f59e0b;
+  box-shadow: 0 4px 0 #b45309;
+  transition: all 0.1s ease-in-out;
+}
+.duo-btn-amber:hover {
+  filter: brightness(1.06);
+}
+.duo-btn-amber:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #b45309;
+}
+
+.duo-btn-rose {
+  background-color: #f43f5e;
+  box-shadow: 0 4px 0 #be123c;
+  transition: all 0.1s ease-in-out;
+}
+.duo-btn-rose:hover {
+  filter: brightness(1.06);
+}
+.duo-btn-rose:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #be123c;
+}
+
+.duo-btn-purple {
+  background-color: #a855f7;
+  box-shadow: 0 4px 0 #7e22ce;
+  transition: all 0.1s ease-in-out;
+}
+.duo-btn-purple:hover {
+  filter: brightness(1.06);
+}
+.duo-btn-purple:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #7e22ce;
+}
+
+/* Tactile 3D Card */
+.duo-card {
+  background-color: #161f33;
+  border: 2px solid #28354d;
+  border-bottom-width: 5px;
+  border-radius: 1.25rem;
+  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.duo-card:hover {
+  border-color: #3b4f70;
+}
+
+.duo-widget-container {
+  background: radial-gradient(circle at 50% 0%, #162238 0%, #0b0f19 100%);
+  box-shadow: 0 20px 50px -10px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0b0f19;
+}
+::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
