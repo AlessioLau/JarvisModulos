@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#2a1647"/>
+      <stop offset="100%" stop-color="#0b0f19"/>
+    </radialGradient>
+    <linearGradient id="purpleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#c084fc"/>
+      <stop offset="50%" stop-color="#a855f7"/>
+      <stop offset="100%" stop-color="#7e22ce"/>
+    </linearGradient>
+    <linearGradient id="orangeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fb923c"/>
+      <stop offset="100%" stop-color="#f97316"/>
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="10" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" rx="128" fill="url(#bgGlow)" />
+  <rect width="500" height="500" x="6" y="6" rx="122" fill="none" stroke="url(#purpleGrad)" stroke-width="8" opacity="0.5" />
+
+  <circle cx="256" cy="256" r="170" fill="none" stroke="#1e293b" stroke-width="24"/>
+  <circle cx="256" cy="256" r="170" fill="none" stroke="url(#purpleGrad)" stroke-width="12" stroke-dasharray="90 30 130 30" filter="url(#glow)"/>
+
+  <circle cx="256" cy="256" r="110" fill="#0f172a" stroke="url(#purpleGrad)" stroke-width="8" filter="url(#glow)"/>
+
+  <!-- Neural spark / cube mark -->
+  <polygon points="256,168 326,208 326,296 256,336 186,296 186,208" fill="none" stroke="url(#orangeGrad)" stroke-width="14" stroke-linejoin="round" filter="url(#glow)"/>
+  <circle cx="256" cy="252" r="24" fill="url(#purpleGrad)" filter="url(#glow)"/>
+</svg>

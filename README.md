@@ -28,6 +28,14 @@ Repositorio central con los diferentes módulos independientes de productividad 
   - 💳 Seguimiento de compras en cuotas y resumen de tarjetas de crédito.
   - 📱 PWA móvil estilo widget + 💻 Command Center PC de 3 columnas + Backup JSON.
 
+### 3. [`ModuloCerebro`](./ModuloCerebro)
+- **Propósito:** Bandeja de Brain Dump, Matriz de Acción en 4 columnas, Notas/Links y monitor de Granja de Impresoras 3D.
+- **Características:**
+  - 📋 Columnas **Urgente / Planificar / Delegar / Recordatorio** filtrables por `#Send`, `#3D`, `#Facu`, `#Proyectos`, `#Salud`, `#Personal`.
+  - 🧠 Brain Dump libre con clasificador automático de líneas `.` / `-` / `x.` y subtareas indentadas.
+  - 🖨️ Monitor de tus 4 impresoras 3D (`Hi`, `Messi`, `WD`, `AK2N`) + cola de pedidos por cliente con asignación rápida a impresoras libres.
+  - 📌 Notas permanentes fijables + 📱 PWA móvil + 💻 Command Center PC + Backup JSON.
+
 ---
 
 ## 🚀 Cómo Deployar los Módulos en Vercel
@@ -35,7 +43,7 @@ Repositorio central con los diferentes módulos independientes de productividad 
 Cada módulo se despliega como un proyecto independiente en **[Vercel](https://vercel.com)** desde este mismo repositorio `ModulosJarvis`:
 
 1. En el panel de Vercel, haz clic en **"Add New Project"** y selecciona tu repositorio `ModulosJarvis`.
-2. En **Root Directory**, haz clic en **"Edit"** y selecciona la carpeta del módulo que quieras publicar (**`ModuloCalendario`** o **`ModuloFinanzas`**).
+2. En **Root Directory**, haz clic en **"Edit"** y selecciona la carpeta del módulo que quieras publicar (**`ModuloCalendario`**, **`ModuloFinanzas`** o **`ModuloCerebro`**).
 3. Deja la configuración de compilación por defecto (Vercel detectará Vite automáticamente: `npm run build` y directorio `dist`).
 4. Haz clic en **"Deploy"**.
 5. ¡Listo! Cada módulo tendrá su propia URL HTTPS segura e instalable como PWA independiente en tu celular.

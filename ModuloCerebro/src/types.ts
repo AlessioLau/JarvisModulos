@@ -1,0 +1,71 @@
+export type BoardColumnId = 'urgente' | 'planificar' | 'delegar' | 'recordatorio';
+
+export type BrainArea = 'send' | '3d' | 'facu' | 'proyectos' | 'salud' | 'personal';
+
+export interface SubItem {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
+export interface BrainCard {
+  id: string;
+  title: string;
+  description?: string;
+  column: BoardColumnId;
+  area: BrainArea;
+  person?: string; // e.g. Ana, Thiago, Lobsan, Pa
+  dueDate?: string; // YYYY-MM-DD
+  completed: boolean;
+  subtasks?: SubItem[];
+  createdAt: string;
+}
+
+export type PrinterStatus = 'printing' | 'idle' | 'maintenance';
+
+export interface Printer3D {
+  id: string;
+  name: string; // e.g. Creality Hi Combo
+  nickname: string; // e.g. Hi, Messi, WD, AK2N
+  model: string;
+  status: PrinterStatus;
+  currentJob?: string;
+  filament?: string;
+  estimatedHours?: string;
+  note?: string;
+}
+
+export type Order3DStage = 'modelando' | 'en_cola' | 'imprimiendo' | 'postproceso' | 'listo';
+
+export interface Order3D {
+  id: string;
+  client: string;
+  title: string;
+  quantityDone: number;
+  quantityTotal: number;
+  stage: Order3DStage;
+  priceArs?: number;
+  assignedPrinterId?: string;
+  dueDate?: string;
+  note?: string;
+}
+
+export interface BrainNote {
+  id: string;
+  title: string;
+  content: string;
+  area: BrainArea;
+  pinned?: boolean;
+  updatedAt: string;
+}
+
+export interface BrainState {
+  scratchpad: string; // Raw Brain Dump inbox text
+  cards: BrainCard[];
+  printers: Printer3D[];
+  orders3d: Order3D[];
+  notes: BrainNote[];
+}
+
+export type ViewMode = 'mobile' | 'desktop';
+export type ActiveSection = 'board' | 'farm3d' | 'dump' | 'notes';
