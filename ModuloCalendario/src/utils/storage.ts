@@ -1,4 +1,4 @@
-import { DayRecord, StreakStats, Task } from '../types';
+import { DayRecord, MicroHabit, StreakStats, Task, TaskArea } from '../types';
 import { format, subDays, parseISO, isSameDay, getDay } from 'date-fns';
 
 export const WEEK_DAYS = [
@@ -11,48 +11,111 @@ export const WEEK_DAYS = [
   { id: 0, label: 'D', name: 'Domingo' }
 ];
 
+export const TASK_AREAS: Record<
+  TaskArea,
+  { id: TaskArea; label: string; tag: string; badgeClass: string; activeBtnClass: string }
+> = {
+  send: {
+    id: 'send',
+    label: 'Laburo / Send',
+    tag: '#Send',
+    badgeClass: 'bg-sky-950/90 text-sky-300 border-sky-700/70',
+    activeBtnClass: 'border-sky-400 bg-sky-950/70 text-sky-200'
+  },
+  '3d': {
+    id: '3d',
+    label: 'Impresión 3D',
+    tag: '#3D',
+    badgeClass: 'bg-orange-950/90 text-orange-300 border-orange-700/70',
+    activeBtnClass: 'border-orange-400 bg-orange-950/70 text-orange-200'
+  },
+  facu: {
+    id: 'facu',
+    label: 'Facultad',
+    tag: '#Facu',
+    badgeClass: 'bg-violet-950/90 text-violet-300 border-violet-700/70',
+    activeBtnClass: 'border-violet-400 bg-violet-950/70 text-violet-200'
+  },
+  proyectos: {
+    id: 'proyectos',
+    label: 'Proyectos',
+    tag: '#Proyectos',
+    badgeClass: 'bg-cyan-950/90 text-cyan-300 border-cyan-700/70',
+    activeBtnClass: 'border-cyan-400 bg-cyan-950/70 text-cyan-200'
+  },
+  salud: {
+    id: 'salud',
+    label: 'Salud / Gym',
+    tag: '#Salud',
+    badgeClass: 'bg-emerald-950/90 text-emerald-300 border-emerald-700/70',
+    activeBtnClass: 'border-emerald-400 bg-emerald-950/70 text-emerald-200'
+  },
+  personal: {
+    id: 'personal',
+    label: 'Personal',
+    tag: '#Personal',
+    badgeClass: 'bg-pink-950/90 text-pink-300 border-pink-700/70',
+    activeBtnClass: 'border-pink-400 bg-pink-950/70 text-pink-200'
+  }
+};
+
+export const DEFAULT_MICRO_HABIT_LABELS: string[] = [
+  'Creatina',
+  'Dientes',
+  '10p Lectura',
+  'Duolingo',
+  'Hacer cama',
+  'Server Coop'
+];
+
 export const formatActiveDays = (activeDays?: number[]): string => {
   if (!activeDays || activeDays.length === 0 || activeDays.length === 7) {
     return 'Todos los días';
   }
-  if (activeDays.length === 5 && [1, 2, 3, 4, 5].every(d => activeDays.includes(d))) {
+  if (activeDays.length === 5 && [1, 2, 3, 4, 5].every((d) => activeDays.includes(d))) {
     return 'Lun a Vie';
   }
-  if (activeDays.length === 2 && [6, 0].every(d => activeDays.includes(d))) {
+  if (activeDays.length === 2 && [6, 0].every((d) => activeDays.includes(d))) {
     return 'Fin de semana';
   }
   const dayMap: Record<number, string> = {
-    1: 'Lun', 2: 'Mar', 3: 'Mié', 4: 'Jue', 5: 'Vie', 6: 'Sáb', 0: 'Dom'
+    1: 'Lun',
+    2: 'Mar',
+    3: 'Mié',
+    4: 'Jue',
+    5: 'Vie',
+    6: 'Sáb',
+    0: 'Dom'
   };
   const sorted = [...activeDays].sort((a, b) => {
     const orderA = a === 0 ? 7 : a;
     const orderB = b === 0 ? 7 : b;
     return orderA - orderB;
   });
-  return sorted.map(d => dayMap[d]).join(', ');
+  return sorted.map((d) => dayMap[d]).join(', ');
 };
 
 const STORAGE_KEYS = {
   RECORDS: 'jarvis_daily_records_v1',
   TEMPLATES: 'jarvis_daily_templates_v1',
+  MICRO_HABITS: 'jarvis_micro_habits_v1',
   STATS: 'jarvis_daily_stats_v1'
 };
 
-// Initial default template matching the user's requirements
 export const DEFAULT_TASK_TEMPLATES: Task[] = [
-  // Obligatorias
   {
     id: 'm1',
-    title: '5hs Estudio / Programación',
+    title: 'Estudio / Programación',
     description: 'Sesión enfocada de estudio profundo',
     category: 'mandatory',
     completed: false,
     icon: 'book',
+    area: 'facu',
     hasCounter: true,
     currentValue: 0,
-    targetValue: 5,
+    targetValue: 3,
     unit: 'hs',
-    activeDays: [1, 2, 3, 4, 5, 6, 0] // Todos los días
+    activeDays: [1, 2, 3, 4, 5, 6, 0]
   },
   {
     id: 'm2',
@@ -61,44 +124,33 @@ export const DEFAULT_TASK_TEMPLATES: Task[] = [
     category: 'mandatory',
     completed: false,
     icon: 'dumbbell',
+    area: 'salud',
     hasCounter: true,
     currentValue: 0,
     targetValue: 1,
     unit: 'h',
-    activeDays: [1, 3, 5] // 3 días a la semana: Lunes, Miércoles y Viernes!
+    activeDays: [1, 3, 5]
   },
-  // Opcionales
   {
     id: 'o1',
-    title: 'Lectura o Desarrollo Personal',
-    description: '15 - 30 minutos de lectura reflexiva',
+    title: 'Revisar impresoras 3D y pedidos',
+    description: 'Chequear Hi y Enders produciendo',
     category: 'optional',
     completed: false,
     icon: 'sparkles',
+    area: '3d',
     hasCounter: false
   },
   {
     id: 'o2',
-    title: 'Limpiar & Organizar el escritorio',
-    description: 'Entorno despejado, mente enfocada',
+    title: 'Anotar gastos en Jarvis Finanzas',
+    description: 'Mantener al día gastos del día',
     category: 'optional',
     completed: false,
     icon: 'check-circle',
+    area: 'personal',
     hasCounter: false
   },
-  {
-    id: 'o3',
-    title: 'Beber 2.5L de agua',
-    description: 'Hidratación óptima durante el día',
-    category: 'optional',
-    completed: false,
-    icon: 'coffee',
-    hasCounter: true,
-    currentValue: 0,
-    targetValue: 5,
-    unit: 'vasos'
-  },
-  // Recompensas
   {
     id: 'r1',
     title: '3hs de Gaming / Videojuegos',
@@ -173,12 +225,43 @@ export const saveTaskTemplates = (templates: Task[]) => {
   }
 };
 
-export const createDayRecordFromTemplate = (dateStr: string, templates: Task[]): DayRecord => {
-  const targetDate = parseISO(dateStr);
-  const dayOfWeek = getDay(targetDate); // 0=Dom, 1=Lun, ..., 6=Sáb
+export const getMicroHabitTemplates = (): string[] => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.MICRO_HABITS);
+    if (!raw) return DEFAULT_MICRO_HABIT_LABELS;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : DEFAULT_MICRO_HABIT_LABELS;
+  } catch {
+    return DEFAULT_MICRO_HABIT_LABELS;
+  }
+};
 
-  // Only include tasks that are scheduled for this day of week
+export const saveMicroHabitTemplates = (labels: string[]) => {
+  try {
+    localStorage.setItem(STORAGE_KEYS.MICRO_HABITS, JSON.stringify(labels));
+  } catch (e) {
+    console.error('Error saving micro habits', e);
+  }
+};
+
+export const buildMicroHabitsFromLabels = (labels: string[]): MicroHabit[] => {
+  return labels.map((label, idx) => ({
+    id: `mh-${idx}-${label.toLowerCase().replace(/\s+/g, '-')}`,
+    label,
+    done: false
+  }));
+};
+
+export const createDayRecordFromTemplate = (
+  dateStr: string,
+  templates: Task[],
+  microHabitLabels: string[] = getMicroHabitTemplates()
+): DayRecord => {
+  const targetDate = parseISO(dateStr);
+  const dayOfWeek = getDay(targetDate);
+
   const applicableTemplates = templates.filter((t) => {
+    if (t.isOneOff) return false;
     if (!t.activeDays || t.activeDays.length === 0) return true;
     return t.activeDays.includes(dayOfWeek);
   });
@@ -188,7 +271,8 @@ export const createDayRecordFromTemplate = (dateStr: string, templates: Task[]):
     id: `${t.id}-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
     completed: false,
     currentValue: t.hasCounter ? 0 : undefined,
-    claimed: false
+    claimed: false,
+    subtasks: t.subtasks ? t.subtasks.map((s) => ({ ...s, done: false })) : undefined
   }));
 
   const mandatory = clonedTasks.filter((t) => t.category === 'mandatory');
@@ -197,6 +281,8 @@ export const createDayRecordFromTemplate = (dateStr: string, templates: Task[]):
   return {
     date: dateStr,
     tasks: clonedTasks,
+    microHabits: buildMicroHabitsFromLabels(microHabitLabels),
+    note: '',
     mandatoryCompleted: false,
     allMandatoryCount: mandatory.length,
     completedMandatoryCount: 0,
@@ -226,20 +312,53 @@ export const calculateRecordStats = (record: DayRecord): DayRecord => {
   };
 };
 
+/**
+ * Finds unfinished non-reward tasks from the most recent previous day (up to 7 days back)
+ * that do not already exist in the current day's record (matched by normalized title).
+ */
+export const findRolloverTasks = (
+  selectedDateStr: string,
+  records: Record<string, DayRecord>,
+  currentRecord: DayRecord
+): { sourceDate: string | null; tasks: Task[] } => {
+  const currentTitles = new Set(
+    currentRecord.tasks.map((t) => t.title.trim().toLowerCase())
+  );
+  const selectedDate = parseISO(selectedDateStr);
+
+  for (let i = 1; i <= 7; i++) {
+    const prevDateStr = format(subDays(selectedDate, i), 'yyyy-MM-dd');
+    const prevRec = records[prevDateStr];
+    if (!prevRec) continue;
+
+    // Prioritize unfinished one-off tasks, or unfinished optional/mandatory tasks not already in today
+    const pending = prevRec.tasks.filter(
+      (t) =>
+        t.category !== 'reward' &&
+        !t.completed &&
+        !currentTitles.has(t.title.trim().toLowerCase())
+    );
+
+    if (pending.length > 0) {
+      return { sourceDate: prevDateStr, tasks: pending };
+    }
+  }
+
+  return { sourceDate: null, tasks: [] };
+};
+
 export const calculateStreak = (records: Record<string, DayRecord>): StreakStats => {
   const today = new Date();
   let currentStreak = 0;
   let bestStreak = 0;
   let totalCompletedDays = 0;
 
-  // Count total completed
   Object.values(records).forEach((rec) => {
     if (rec.mandatoryCompleted) {
       totalCompletedDays++;
     }
   });
 
-  // Calculate current streak backwards from today or yesterday
   let checkDate = today;
   const todayStr = format(today, 'yyyy-MM-dd');
   const todayRecord = records[todayStr];
@@ -248,22 +367,12 @@ export const calculateStreak = (records: Record<string, DayRecord>): StreakStats
     currentStreak++;
     checkDate = subDays(today, 1);
   } else {
-    // If today is not finished yet, check if yesterday was finished to keep streak alive
-    const yesterdayStr = format(subDays(today, 1), 'yyyy-MM-dd');
-    const yesterdayRecord = records[yesterdayStr];
-    if (yesterdayRecord && yesterdayRecord.mandatoryCompleted) {
-      checkDate = subDays(today, 1);
-    } else {
-      // Streak broken or 0
-      checkDate = subDays(today, 1);
-    }
+    checkDate = subDays(today, 1);
   }
 
-  // Count consecutive days going back
   while (true) {
     const dStr = format(checkDate, 'yyyy-MM-dd');
     if (dStr === todayStr && todayRecord && todayRecord.mandatoryCompleted) {
-      // Already counted
       checkDate = subDays(checkDate, 1);
       continue;
     }
@@ -276,7 +385,6 @@ export const calculateStreak = (records: Record<string, DayRecord>): StreakStats
     }
   }
 
-  // Calculate best historical streak
   const sortedDates = Object.keys(records).sort();
   let tempStreak = 0;
   let prevDate: Date | null = null;
@@ -312,7 +420,6 @@ export const calculateStreak = (records: Record<string, DayRecord>): StreakStats
   };
 };
 
-// Seed mock history so the user can immediately experience the calendar with past data!
 export const seedInitialHistoryIfEmpty = () => {
   const existing = getSavedRecords();
   if (Object.keys(existing).length > 0) return;
@@ -320,14 +427,13 @@ export const seedInitialHistoryIfEmpty = () => {
   const records: Record<string, DayRecord> = {};
   const today = new Date();
   const templates = getTaskTemplates();
+  const microLabels = getMicroHabitTemplates();
 
-  // Create 5 days of history for immediate visual richness
   for (let i = 4; i >= 0; i--) {
     const d = subDays(today, i);
     const dateStr = format(d, 'yyyy-MM-dd');
-    const rec = createDayRecordFromTemplate(dateStr, templates);
+    const rec = createDayRecordFromTemplate(dateStr, templates, microLabels);
 
-    // If it's 2 days ago or 1 day ago, mark them completed for a nice 2-day streak!
     if (i === 1 || i === 2) {
       rec.tasks = rec.tasks.map((t) => {
         if (t.category === 'mandatory') {
@@ -352,4 +458,3 @@ export const seedInitialHistoryIfEmpty = () => {
 
   saveRecords(records);
 };
-

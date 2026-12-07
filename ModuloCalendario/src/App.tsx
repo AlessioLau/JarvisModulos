@@ -1,20 +1,21 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { 
-  Task, 
-  DayRecord, 
-  ViewMode 
-} from './types';
-import { 
-  getTodayKey, 
-  getSavedRecords, 
-  saveRecords, 
-  getTaskTemplates, 
-  saveTaskTemplates, 
-  createDayRecordFromTemplate, 
-  calculateRecordStats, 
+import { Task, TaskArea, DayRecord, ViewMode } from './types';
+import {
+  getTodayKey,
+  getSavedRecords,
+  saveRecords,
+  getTaskTemplates,
+  saveTaskTemplates,
+  getMicroHabitTemplates,
+  saveMicroHabitTemplates,
+  buildMicroHabitsFromLabels,
+  createDayRecordFromTemplate,
+  calculateRecordStats,
   calculateStreak,
+  findRolloverTasks,
   seedInitialHistoryIfEmpty,
-  DEFAULT_TASK_TEMPLATES
+  DEFAULT_TASK_TEMPLATES,
+  TASK_AREAS
 } from './utils/storage';
 import { sound } from './utils/sound';
 import { triggerRewardUnlockConfetti } from './utils/confetti';
@@ -25,35 +26,46 @@ import { CalendarModal } from './components/CalendarModal';
 import { NewTaskModal } from './components/NewTaskModal';
 import { DesktopDashboard } from './components/DesktopDashboard';
 import { PwaInstallBanner } from './components/PwaInstallBanner';
-import { ShieldAlert, Sparkles, Gift, CheckCircle2, Lock, Zap } from 'lucide-react';
+import { WeekStrip } from './components/WeekStrip';
+import { RutinarioBar } from './components/RutinarioBar';
+import { BrainDumpBox } from './components/BrainDumpBox';
+import { HistorySearchModal } from './components/HistorySearchModal';
+import { ShieldAlert, Sparkles, Gift, CheckCircle2, Lock, Zap, History } from 'lucide-react';
+import { format, parseISO } from 'date-fns';
+import { es } from 'date-fns/locale';
 
 export function App() {
   const [selectedDateStr, setSelectedDateStr] = useState<string>(getTodayKey());
   const [records, setRecords] = useState<Record<string, DayRecord>>({});
   const [templates, setTemplates] = useState<Task[]>([]);
+  const [microHabitLabels, setMicroHabitLabels] = useState<string[]>([]);
+  const [areaFilter, setAreaFilter] = useState<TaskArea | 'all'>('all');
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [viewMode, setViewMode] = useState<ViewMode>('widget');
   const [isCalendarOpen, setIsCalendarOpen] = useState<boolean>(false);
+  const [isSearchOpen, setIsSearchOpen] = useState<boolean>(false);
   const [isNewTaskOpen, setIsNewTaskOpen] = useState<boolean>(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
 
-  // Track previous mandatory unlock state to trigger celebration sound only on transition
   const prevUnlockedRef = useRef<boolean>(false);
 
-  // Initialize
   useEffect(() => {
     seedInitialHistoryIfEmpty();
     const loadedRecords = getSavedRecords();
     let loadedTemplates = getTaskTemplates();
+    const loadedMicro = getMicroHabitTemplates();
 
-    // Ensure gym task has activeDays [1, 3, 5] (Lunes, Miércoles, Viernes)
     let templatesUpdated = false;
     loadedTemplates = loadedTemplates.map((t) => {
-      if ((t.title.toLowerCase().includes('ejercicio') || t.title.toLowerCase().includes('gym')) && (!t.activeDays || t.activeDays.length === 7)) {
+      if (
+        (t.title.toLowerCase().includes('ejercicio') || t.title.toLowerCase().includes('gym')) &&
+        (!t.activeDays || t.activeDays.length === 7)
+      ) {
         templatesUpdated = true;
         return {
           ...t,
           activeDays: [1, 3, 5],
+          area: t.area || 'salud',
           description: 'Entrenamiento físico (3 días por semana: Lun, Mié, Vie)'
         };
       }
@@ -66,6 +78,7 @@ export function App() {
 
     setRecords(loadedRecords);
     setTemplates(loadedTemplates);
+    setMicroHabitLabels(loadedMicro);
 
     const savedSound = localStorage.getItem('jarvis_sound_enabled');
     if (savedSound !== null) {
@@ -77,17 +90,13 @@ export function App() {
     const savedView = localStorage.getItem('jarvis_view_mode') as ViewMode | null;
     if (savedView) {
       setViewMode(savedView);
+    } else if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
+      setViewMode('expanded');
     } else {
-      // Auto-detect desktop vs mobile
-      if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
-        setViewMode('expanded');
-      } else {
-        setViewMode('widget');
-      }
+      setViewMode('widget');
     }
   }, []);
 
-  // Save sound setting
   const toggleSound = () => {
     const nextVal = !soundEnabled;
     setSoundEnabled(nextVal);
@@ -96,74 +105,98 @@ export function App() {
     sound.playClick();
   };
 
-  // Toggle View Mode
   const toggleViewMode = () => {
     const nextMode: ViewMode = viewMode === 'widget' ? 'expanded' : 'widget';
     setViewMode(nextMode);
     localStorage.setItem('jarvis_view_mode', nextMode);
   };
 
-  // Current day record
   const currentRecord = useMemo((): DayRecord => {
     if (records[selectedDateStr]) {
-      return records[selectedDateStr];
+      const rec = records[selectedDateStr];
+      // Backwards compatibility for old records that didn't have microHabits yet
+      if (!rec.microHabits) {
+        return {
+          ...rec,
+          microHabits: buildMicroHabitsFromLabels(
+            microHabitLabels.length > 0 ? microHabitLabels : getMicroHabitTemplates()
+          )
+        };
+      }
+      return rec;
     }
-    // Create new for selected date
-    return createDayRecordFromTemplate(selectedDateStr, templates.length > 0 ? templates : DEFAULT_TASK_TEMPLATES);
-  }, [records, selectedDateStr, templates]);
+    return createDayRecordFromTemplate(
+      selectedDateStr,
+      templates.length > 0 ? templates : DEFAULT_TASK_TEMPLATES,
+      microHabitLabels.length > 0 ? microHabitLabels : getMicroHabitTemplates()
+    );
+  }, [records, selectedDateStr, templates, microHabitLabels]);
 
-  // Streak stats
-  const streakStats = useMemo(() => {
-    return calculateStreak(records);
-  }, [records]);
+  const streakStats = useMemo(() => calculateStreak(records), [records]);
 
-  // Tasks divided by category
-  const mandatoryTasks = useMemo(() => {
-    return currentRecord.tasks.filter((t) => t.category === 'mandatory');
-  }, [currentRecord.tasks]);
+  const rolloverInfo = useMemo(
+    () => findRolloverTasks(selectedDateStr, records, currentRecord),
+    [selectedDateStr, records, currentRecord]
+  );
 
-  const optionalTasks = useMemo(() => {
-    return currentRecord.tasks.filter((t) => t.category === 'optional');
-  }, [currentRecord.tasks]);
+  const mandatoryTasks = useMemo(
+    () => currentRecord.tasks.filter((t) => t.category === 'mandatory'),
+    [currentRecord.tasks]
+  );
 
-  const rewardTasks = useMemo(() => {
-    return currentRecord.tasks.filter((t) => t.category === 'reward');
-  }, [currentRecord.tasks]);
+  const optionalTasks = useMemo(
+    () => currentRecord.tasks.filter((t) => t.category === 'optional'),
+    [currentRecord.tasks]
+  );
 
-  // Check mandatory completion
+  const rewardTasks = useMemo(
+    () => currentRecord.tasks.filter((t) => t.category === 'reward'),
+    [currentRecord.tasks]
+  );
+
+  const visibleMandatory =
+    areaFilter === 'all'
+      ? mandatoryTasks
+      : mandatoryTasks.filter((t) => t.area === areaFilter);
+
+  const visibleOptional =
+    areaFilter === 'all'
+      ? optionalTasks
+      : optionalTasks.filter((t) => t.area === areaFilter);
+
   const completedMandatoryCount = mandatoryTasks.filter((t) => t.completed).length;
-  const allMandatoryDone = mandatoryTasks.length > 0 && completedMandatoryCount === mandatoryTasks.length;
-  const completionRate = mandatoryTasks.length > 0 
-    ? Math.round((completedMandatoryCount / mandatoryTasks.length) * 100) 
-    : 0;
+  const allMandatoryDone =
+    mandatoryTasks.length > 0 && completedMandatoryCount === mandatoryTasks.length;
+  const completionRate =
+    mandatoryTasks.length > 0
+      ? Math.round((completedMandatoryCount / mandatoryTasks.length) * 100)
+      : 0;
 
-  // Detect unlock moment
   useEffect(() => {
     if (allMandatoryDone && !prevUnlockedRef.current) {
-      // Just unlocked!
       sound.playUnlockRewards();
       triggerRewardUnlockConfetti();
     }
     prevUnlockedRef.current = allMandatoryDone;
   }, [allMandatoryDone]);
 
-  // Update a day record and persist
-  const updateCurrentRecordTasks = (newTasks: Task[]) => {
-    const updated = calculateRecordStats({
-      ...currentRecord,
-      tasks: newTasks
-    });
-
+  const persistCurrentRecord = (updatedRec: DayRecord) => {
+    const calculated = calculateRecordStats(updatedRec);
     const nextRecords = {
       ...records,
-      [selectedDateStr]: updated
+      [selectedDateStr]: calculated
     };
-
     setRecords(nextRecords);
     saveRecords(nextRecords);
   };
 
-  // Toggle completion of a regular task
+  const updateCurrentRecordTasks = (newTasks: Task[]) => {
+    persistCurrentRecord({
+      ...currentRecord,
+      tasks: newTasks
+    });
+  };
+
   const handleToggleTask = (taskId: string) => {
     const newTasks = currentRecord.tasks.map((t) => {
       if (t.id === taskId) {
@@ -171,55 +204,110 @@ export function App() {
         return {
           ...t,
           completed: nextCompleted,
-          currentValue: t.hasCounter
-            ? nextCompleted
-              ? t.targetValue
-              : 0
-            : undefined
+          currentValue: t.hasCounter ? (nextCompleted ? t.targetValue : 0) : undefined
         };
       }
       return t;
     });
-
     updateCurrentRecordTasks(newTasks);
   };
 
-  // Update counter (+ / -)
+  const handleToggleSubtask = (taskId: string, subtaskId: string) => {
+    const newTasks = currentRecord.tasks.map((t) => {
+      if (t.id !== taskId || !t.subtasks) return t;
+      const updatedSubtasks = t.subtasks.map((s) =>
+        s.id === subtaskId ? { ...s, done: !s.done } : s
+      );
+      return { ...t, subtasks: updatedSubtasks };
+    });
+    updateCurrentRecordTasks(newTasks);
+  };
+
   const handleUpdateCounter = (taskId: string, newValue: number) => {
     const newTasks = currentRecord.tasks.map((t) => {
       if (t.id === taskId) {
         const isDone = t.targetValue !== undefined && newValue >= t.targetValue;
-        return {
-          ...t,
-          currentValue: newValue,
-          completed: isDone
-        };
+        return { ...t, currentValue: newValue, completed: isDone };
       }
       return t;
     });
-
     updateCurrentRecordTasks(newTasks);
   };
 
-  // Claim reward
   const handleClaimReward = (taskId: string) => {
-    const newTasks = currentRecord.tasks.map((t) => {
-      if (t.id === taskId) {
-        return {
-          ...t,
-          claimed: !t.claimed
-        };
-      }
-      return t;
-    });
-
+    const newTasks = currentRecord.tasks.map((t) =>
+      t.id === taskId ? { ...t, claimed: !t.claimed } : t
+    );
     updateCurrentRecordTasks(newTasks);
   };
 
-  // Delete task
   const handleDeleteTask = (taskId: string) => {
-    const newTasks = currentRecord.tasks.filter((t) => t.id !== taskId);
-    updateCurrentRecordTasks(newTasks);
+    updateCurrentRecordTasks(currentRecord.tasks.filter((t) => t.id !== taskId));
+  };
+
+  const handleToggleMicroHabit = (habitId: string) => {
+    const currentHabits = currentRecord.microHabits || [];
+    const nextHabits = currentHabits.map((h) =>
+      h.id === habitId ? { ...h, done: !h.done } : h
+    );
+    persistCurrentRecord({
+      ...currentRecord,
+      microHabits: nextHabits
+    });
+  };
+
+  const handleAddMicroHabit = (label: string) => {
+    const nextLabels = [...microHabitLabels, label];
+    setMicroHabitLabels(nextLabels);
+    saveMicroHabitTemplates(nextLabels);
+
+    const currentHabits = currentRecord.microHabits || [];
+    persistCurrentRecord({
+      ...currentRecord,
+      microHabits: [
+        ...currentHabits,
+        { id: `mh-${Date.now()}`, label, done: false }
+      ]
+    });
+  };
+
+  const handleRemoveMicroHabit = (habitId: string, label: string) => {
+    const nextLabels = microHabitLabels.filter((l) => l !== label);
+    setMicroHabitLabels(nextLabels);
+    saveMicroHabitTemplates(nextLabels);
+
+    const currentHabits = currentRecord.microHabits || [];
+    persistCurrentRecord({
+      ...currentRecord,
+      microHabits: currentHabits.filter((h) => h.id !== habitId)
+    });
+  };
+
+  const handleChangeNote = (nextNote: string) => {
+    persistCurrentRecord({
+      ...currentRecord,
+      note: nextNote
+    });
+  };
+
+  const handleExtractDumpTasks = (extractedTasks: Task[], remainingNote: string) => {
+    persistCurrentRecord({
+      ...currentRecord,
+      tasks: [...currentRecord.tasks, ...extractedTasks],
+      note: remainingNote
+    });
+  };
+
+  const handleBringRolloverTasks = () => {
+    if (rolloverInfo.tasks.length === 0) return;
+    sound.playCheck();
+    const cloned = rolloverInfo.tasks.map((t) => ({
+      ...t,
+      id: `roll-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      isOneOff: true,
+      completed: false
+    }));
+    updateCurrentRecordTasks([...currentRecord.tasks, ...cloned]);
   };
 
   const handleOpenCreateTask = () => {
@@ -232,51 +320,44 @@ export function App() {
     setIsNewTaskOpen(true);
   };
 
-  // Add or Edit task
   const handleSaveTask = (
     taskData: Omit<Task, 'id' | 'completed'>,
     saveAsTemplate: boolean,
     existingId?: string
   ) => {
     if (existingId) {
-      // Edit existing task in current record
-      const updatedTasks = currentRecord.tasks.map((t) => {
-        if (t.id === existingId) {
-          return {
-            ...t,
-            ...taskData
-          };
-        }
-        return t;
-      });
+      const updatedTasks = currentRecord.tasks.map((t) =>
+        t.id === existingId ? { ...t, ...taskData } : t
+      );
       updateCurrentRecordTasks(updatedTasks);
 
-      if (saveAsTemplate) {
-        // Update template if found by id prefix or matching title
-        const updatedTemplates = templates.map((tmpl) => {
-          if (existingId.startsWith(tmpl.id) || tmpl.title.toLowerCase() === taskData.title.toLowerCase()) {
-            return {
-              ...tmpl,
-              ...taskData
-            };
-          }
-          return tmpl;
-        });
+      if (saveAsTemplate && !taskData.isOneOff) {
+        const matched = templates.some(
+          (tmpl) =>
+            existingId.startsWith(tmpl.id) ||
+            tmpl.title.toLowerCase() === taskData.title.toLowerCase()
+        );
+        const updatedTemplates = matched
+          ? templates.map((tmpl) =>
+              existingId.startsWith(tmpl.id) ||
+              tmpl.title.toLowerCase() === taskData.title.toLowerCase()
+                ? { ...tmpl, ...taskData }
+                : tmpl
+            )
+          : [...templates, { ...taskData, id: `tmpl-${Date.now()}`, completed: false }];
         setTemplates(updatedTemplates);
         saveTaskTemplates(updatedTemplates);
       }
     } else {
-      // Create new task
       const newTask: Task = {
         ...taskData,
         id: `task-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
         completed: false
       };
 
-      const newTasks = [...currentRecord.tasks, newTask];
-      updateCurrentRecordTasks(newTasks);
+      updateCurrentRecordTasks([...currentRecord.tasks, newTask]);
 
-      if (saveAsTemplate) {
+      if (saveAsTemplate && !taskData.isOneOff) {
         const newTemplates = [...templates, newTask];
         setTemplates(newTemplates);
         saveTaskTemplates(newTemplates);
@@ -284,35 +365,34 @@ export function App() {
     }
   };
 
-  // Sync / refresh current day's tasks according to templates for this day of week
   const handleSyncDayWithTemplates = () => {
     sound.playClick();
+    // Preserve one-off tasks and note from this day while refreshing recurring routine tasks
+    const existingOneOffs = currentRecord.tasks.filter((t) => t.isOneOff);
     const freshRecord = createDayRecordFromTemplate(
       selectedDateStr,
-      templates.length > 0 ? templates : DEFAULT_TASK_TEMPLATES
+      templates.length > 0 ? templates : DEFAULT_TASK_TEMPLATES,
+      microHabitLabels
     );
-    const nextRecords = { ...records, [selectedDateStr]: freshRecord };
-    setRecords(nextRecords);
-    saveRecords(nextRecords);
+    persistCurrentRecord({
+      ...freshRecord,
+      tasks: [...freshRecord.tasks, ...existingOneOffs],
+      note: currentRecord.note || ''
+    });
   };
 
-  // Reset to default
   const handleResetToDefaults = () => {
     setTemplates(DEFAULT_TASK_TEMPLATES);
     saveTaskTemplates(DEFAULT_TASK_TEMPLATES);
-    const rec = createDayRecordFromTemplate(selectedDateStr, DEFAULT_TASK_TEMPLATES);
-    const nextRecs = { ...records, [selectedDateStr]: rec };
-    setRecords(nextRecs);
-    saveRecords(nextRecs);
+    const rec = createDayRecordFromTemplate(selectedDateStr, DEFAULT_TASK_TEMPLATES, microHabitLabels);
+    persistCurrentRecord(rec);
   };
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-start p-2 sm:p-4 md:p-6 font-sans selection:bg-cyan-500 selection:text-white">
-      {/* Background glow orbs */}
       <div className="fixed top-1/4 left-1/2 -translate-x-1/2 w-96 h-96 bg-cyan-600/10 rounded-full blur-3xl pointer-events-none" />
       <div className="fixed bottom-10 left-1/3 w-80 h-80 bg-purple-600/10 rounded-full blur-3xl pointer-events-none" />
 
-      {/* Main Content: Render PC Command Center or Mobile Duolingo Widget */}
       {viewMode === 'expanded' ? (
         <DesktopDashboard
           currentDateStr={selectedDateStr}
@@ -322,18 +402,31 @@ export function App() {
           mandatoryTasks={mandatoryTasks}
           optionalTasks={optionalTasks}
           rewardTasks={rewardTasks}
+          microHabits={currentRecord.microHabits || []}
+          note={currentRecord.note || ''}
+          areaFilter={areaFilter}
+          onChangeAreaFilter={setAreaFilter}
+          rolloverInfo={rolloverInfo}
+          onBringRolloverTasks={handleBringRolloverTasks}
           allMandatoryDone={allMandatoryDone}
           completedMandatoryCount={completedMandatoryCount}
           completionRate={completionRate}
           soundEnabled={soundEnabled}
           onToggleSound={toggleSound}
           onSwitchToMobile={toggleViewMode}
+          onOpenSearch={() => setIsSearchOpen(true)}
           onOpenNewTask={handleOpenCreateTask}
           onOpenEditTask={handleOpenEditTask}
           onToggleTask={handleToggleTask}
+          onToggleSubtask={handleToggleSubtask}
           onUpdateCounter={handleUpdateCounter}
           onDeleteTask={handleDeleteTask}
           onClaimReward={handleClaimReward}
+          onToggleMicroHabit={handleToggleMicroHabit}
+          onAddMicroHabit={handleAddMicroHabit}
+          onRemoveMicroHabit={handleRemoveMicroHabit}
+          onChangeNote={handleChangeNote}
+          onExtractDumpTasks={handleExtractDumpTasks}
           onSyncDayWithTemplates={handleSyncDayWithTemplates}
           onResetToDefaults={handleResetToDefaults}
           onImportRecords={(imported) => {
@@ -342,9 +435,7 @@ export function App() {
           }}
         />
       ) : (
-        /* Mobile Widget Frame */
-        <div className="w-full max-w-md duo-widget-container rounded-[2.5rem] border-4 border-slate-800 p-4 sm:p-5 shadow-2xl my-auto relative z-10 animate-fadeIn">
-          {/* Header Widget */}
+        <div className="w-full max-w-md duo-widget-container rounded-[2.5rem] border-4 border-slate-800 p-4 sm:p-5 shadow-2xl my-auto relative z-10 animate-fadeIn space-y-4">
           <HeaderWidget
             currentDateStr={selectedDateStr}
             onSelectDate={setSelectedDateStr}
@@ -352,168 +443,235 @@ export function App() {
             soundEnabled={soundEnabled}
             onToggleSound={toggleSound}
             onOpenCalendar={() => setIsCalendarOpen(true)}
+            onOpenSearch={() => setIsSearchOpen(true)}
             onOpenNewTask={handleOpenCreateTask}
             viewMode={viewMode}
             onToggleViewMode={toggleViewMode}
             completionRate={completionRate}
           />
 
-          {/* Jarvis Mascot & Motivation speech bubble */}
-          <div className="my-4">
-            <JarvisMascot
-              completedMandatory={completedMandatoryCount}
-              totalMandatory={mandatoryTasks.length}
-              rewardsUnlocked={allMandatoryDone}
-              streak={streakStats.currentStreak}
-            />
-          </div>
+          {/* Compact 7-day Week Strip */}
+          <WeekStrip
+            selectedDateStr={selectedDateStr}
+            onSelectDate={setSelectedDateStr}
+            records={records}
+          />
 
-          {/* Task Lists Section */}
-          <div className="space-y-5">
-            {/* 1. SECCIÓN OBLIGATORIAS */}
-            <section>
-              <div className="flex items-center justify-between mb-2 px-1">
-                <div className="flex items-center gap-1.5">
-                  <ShieldAlert className="w-4 h-4 text-cyan-400" />
-                  <h3 className="text-xs font-black uppercase tracking-wider text-slate-300">
-                    Tareas Obligatorias
-                  </h3>
-                </div>
-                <span className="text-[11px] font-mono font-bold bg-slate-800 text-cyan-300 px-2 py-0.5 rounded-full border border-slate-700">
-                  {completedMandatoryCount}/{mandatoryTasks.length} Listas
+          {/* Compact Rutinario micro-chips */}
+          <RutinarioBar
+            habits={currentRecord.microHabits || []}
+            onToggleHabit={handleToggleMicroHabit}
+            onAddHabit={handleAddMicroHabit}
+            onRemoveHabit={handleRemoveMicroHabit}
+          />
+
+          {/* Jarvis Mascot */}
+          <JarvisMascot
+            completedMandatory={completedMandatoryCount}
+            totalMandatory={mandatoryTasks.length}
+            rewardsUnlocked={allMandatoryDone}
+            streak={streakStats.currentStreak}
+          />
+
+          {/* Rollover Banner */}
+          {rolloverInfo.tasks.length > 0 && rolloverInfo.sourceDate && (
+            <div className="bg-indigo-950/50 border-2 border-indigo-500/40 rounded-2xl p-2.5 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <History className="w-4 h-4 text-indigo-400 shrink-0" />
+                <span className="text-[11px] font-bold text-indigo-200 truncate">
+                  {rolloverInfo.tasks.length} pendientes del{' '}
+                  {format(parseISO(rolloverInfo.sourceDate), 'd MMM', { locale: es })}
                 </span>
               </div>
+              <button
+                type="button"
+                onClick={handleBringRolloverTasks}
+                className="duo-btn-purple text-white text-[11px] font-black px-2.5 py-1 rounded-xl shrink-0 active:scale-95"
+              >
+                Traer
+              </button>
+            </div>
+          )}
 
-              <div className="space-y-2.5">
-                {mandatoryTasks.length === 0 ? (
-                  <div className="text-center py-6 border-2 border-dashed border-slate-800 rounded-2xl text-slate-500 text-xs">
-                    Sin tareas obligatorias programadas para hoy. ¡Disfruta o agrega una!
-                  </div>
-                ) : (
-                  mandatoryTasks.map((task) => (
-                    <TaskCard
-                      key={task.id}
-                      task={task}
-                      onToggle={handleToggleTask}
-                      onUpdateCounter={handleUpdateCounter}
-                      onDelete={handleDeleteTask}
-                      onEdit={handleOpenEditTask}
-                    />
-                  ))
-                )}
+          {/* Area Filter Chips */}
+          <div className="flex items-center gap-1 overflow-x-auto pb-1">
+            <button
+              type="button"
+              onClick={() => {
+                sound.playClick();
+                setAreaFilter('all');
+              }}
+              className={`px-2.5 py-1 rounded-xl text-[10px] font-black border shrink-0 ${
+                areaFilter === 'all'
+                  ? 'bg-cyan-500 text-slate-950 border-cyan-400'
+                  : 'bg-slate-900 text-slate-400 border-slate-800'
+              }`}
+            >
+              Todas
+            </button>
+            {Object.values(TASK_AREAS).map((a) => (
+              <button
+                key={a.id}
+                type="button"
+                onClick={() => {
+                  sound.playClick();
+                  setAreaFilter(a.id);
+                }}
+                className={`px-2.5 py-1 rounded-xl text-[10px] font-black border shrink-0 ${
+                  areaFilter === a.id
+                    ? a.activeBtnClass
+                    : 'bg-slate-900 text-slate-400 border-slate-800'
+                }`}
+              >
+                {a.tag}
+              </button>
+            ))}
+          </div>
+
+          {/* 1. OBLIGATORIAS */}
+          <section>
+            <div className="flex items-center justify-between mb-2 px-1">
+              <div className="flex items-center gap-1.5">
+                <ShieldAlert className="w-4 h-4 text-cyan-400" />
+                <h3 className="text-xs font-black uppercase tracking-wider text-slate-300">
+                  Tareas Obligatorias
+                </h3>
               </div>
-            </section>
+              <span className="text-[11px] font-mono font-bold bg-slate-800 text-cyan-300 px-2 py-0.5 rounded-full border border-slate-700">
+                {completedMandatoryCount}/{mandatoryTasks.length} Listas
+              </span>
+            </div>
 
-            {/* 2. SECCIÓN RECOMPENSAS (CON CANDADO INTERACTIVO DUOLINGO STYLE) */}
-            <section>
-              <div className="flex items-center justify-between mb-2 px-1">
-                <div className="flex items-center gap-1.5">
-                  <Gift className="w-4 h-4 text-amber-400" />
-                  <h3 className="text-xs font-black uppercase tracking-wider text-slate-300">
-                    Recompensas & Ocio
-                  </h3>
+            <div className="space-y-2.5">
+              {visibleMandatory.length === 0 ? (
+                <div className="text-center py-5 border-2 border-dashed border-slate-800 rounded-2xl text-slate-500 text-xs">
+                  Sin obligatorias para este filtro hoy.
                 </div>
-                <div className="flex items-center gap-1 text-[11px] font-bold">
-                  {allMandatoryDone ? (
-                    <span className="bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-500/40 flex items-center gap-1 animate-pulse">
-                      <Zap className="w-3 h-3 fill-emerald-400" /> Desbloqueadas
-                    </span>
-                  ) : (
-                    <span className="bg-amber-500/15 text-amber-400/90 px-2 py-0.5 rounded-full border border-amber-500/30 flex items-center gap-1">
-                      <Lock className="w-3 h-3" /> Bloqueadas
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {/* Explanatory banner if locked */}
-              {!allMandatoryDone && mandatoryTasks.length > 0 && (
-                <div className="mb-2 bg-gradient-to-r from-amber-950/40 to-slate-900 border border-amber-800/40 rounded-xl p-2.5 flex items-center gap-2 text-xs text-amber-200/90 font-medium">
-                  <div className="w-6 h-6 rounded-lg bg-amber-500/20 flex items-center justify-center shrink-0 text-amber-400">
-                    <Lock className="w-3.5 h-3.5" />
-                  </div>
-                  <span>
-                    Completa las <strong>tareas obligatorias</strong> para liberar tus horas de juego y recompensas.
-                  </span>
-                </div>
+              ) : (
+                visibleMandatory.map((task) => (
+                  <TaskCard
+                    key={task.id}
+                    task={task}
+                    onToggle={handleToggleTask}
+                    onToggleSubtask={handleToggleSubtask}
+                    onUpdateCounter={handleUpdateCounter}
+                    onDelete={handleDeleteTask}
+                    onEdit={handleOpenEditTask}
+                  />
+                ))
               )}
+            </div>
+          </section>
 
-              <div className="space-y-2.5">
-                {rewardTasks.length === 0 ? (
-                  <div className="text-center py-6 border-2 border-dashed border-slate-800 rounded-2xl text-slate-500 text-xs">
-                    Sin recompensas configuradas. Agrega gaming, películas o descanso.
-                  </div>
+          {/* 2. RECOMPENSAS */}
+          <section>
+            <div className="flex items-center justify-between mb-2 px-1">
+              <div className="flex items-center gap-1.5">
+                <Gift className="w-4 h-4 text-amber-400" />
+                <h3 className="text-xs font-black uppercase tracking-wider text-slate-300">
+                  Recompensas & Ocio
+                </h3>
+              </div>
+              <div className="flex items-center gap-1 text-[11px] font-bold">
+                {allMandatoryDone ? (
+                  <span className="bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-500/40 flex items-center gap-1 animate-pulse">
+                    <Zap className="w-3 h-3 fill-emerald-400" /> Desbloqueadas
+                  </span>
                 ) : (
-                  rewardTasks.map((task) => (
-                    <TaskCard
-                      key={task.id}
-                      task={task}
-                      rewardsUnlocked={allMandatoryDone}
-                      onToggle={handleToggleTask}
-                      onClaimReward={handleClaimReward}
-                      onDelete={handleDeleteTask}
-                      onEdit={handleOpenEditTask}
-                    />
-                  ))
+                  <span className="bg-amber-500/15 text-amber-400/90 px-2 py-0.5 rounded-full border border-amber-500/30 flex items-center gap-1">
+                    <Lock className="w-3 h-3" /> Bloqueadas
+                  </span>
                 )}
               </div>
-            </section>
+            </div>
 
-            {/* 3. SECCIÓN OPCIONALES */}
-            <section>
-              <div className="flex items-center justify-between mb-2 px-1">
-                <div className="flex items-center gap-1.5">
-                  <Sparkles className="w-4 h-4 text-purple-400" />
-                  <h3 className="text-xs font-black uppercase tracking-wider text-slate-300">
-                    Tareas Opcionales & Hábitos
-                  </h3>
+            {!allMandatoryDone && mandatoryTasks.length > 0 && (
+              <div className="mb-2 bg-gradient-to-r from-amber-950/40 to-slate-900 border border-amber-800/40 rounded-xl p-2.5 flex items-center gap-2 text-xs text-amber-200/90 font-medium">
+                <div className="w-6 h-6 rounded-lg bg-amber-500/20 flex items-center justify-center shrink-0 text-amber-400">
+                  <Lock className="w-3.5 h-3.5" />
                 </div>
-                <span className="text-[11px] font-mono font-bold bg-slate-800 text-purple-300 px-2 py-0.5 rounded-full border border-slate-700">
-                  {optionalTasks.filter((t) => t.completed).length}/{optionalTasks.length}
+                <span>
+                  Completa las <strong>obligatorias</strong> para liberar tus recompensas.
                 </span>
               </div>
+            )}
 
-              <div className="space-y-2.5">
-                {optionalTasks.length === 0 ? (
-                  <div className="text-center py-6 border-2 border-dashed border-slate-800 rounded-2xl text-slate-500 text-xs">
-                    Sin tareas opcionales hoy.
-                  </div>
-                ) : (
-                  optionalTasks.map((task) => (
-                    <TaskCard
-                      key={task.id}
-                      task={task}
-                      onToggle={handleToggleTask}
-                      onUpdateCounter={handleUpdateCounter}
-                      onDelete={handleDeleteTask}
-                      onEdit={handleOpenEditTask}
-                    />
-                  ))
-                )}
+            <div className="space-y-2.5">
+              {rewardTasks.map((task) => (
+                <TaskCard
+                  key={task.id}
+                  task={task}
+                  rewardsUnlocked={allMandatoryDone}
+                  onToggle={handleToggleTask}
+                  onClaimReward={handleClaimReward}
+                  onDelete={handleDeleteTask}
+                  onEdit={handleOpenEditTask}
+                />
+              ))}
+            </div>
+          </section>
+
+          {/* 3. PENDIENTES & OPCIONALES */}
+          <section>
+            <div className="flex items-center justify-between mb-2 px-1">
+              <div className="flex items-center gap-1.5">
+                <Sparkles className="w-4 h-4 text-purple-400" />
+                <h3 className="text-xs font-black uppercase tracking-wider text-slate-300">
+                  Pendientes del Día & Opcionales
+                </h3>
               </div>
-            </section>
-          </div>
+              <span className="text-[11px] font-mono font-bold bg-slate-800 text-purple-300 px-2 py-0.5 rounded-full border border-slate-700">
+                {optionalTasks.filter((t) => t.completed).length}/{optionalTasks.length}
+              </span>
+            </div>
 
-          {/* Footer Widget Branding / Tip */}
-          <footer className="mt-5 pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-500 font-bold flex-wrap gap-2">
+            <div className="space-y-2.5">
+              {visibleOptional.length === 0 ? (
+                <div className="text-center py-5 border-2 border-dashed border-slate-800 rounded-2xl text-slate-500 text-xs">
+                  Sin pendientes para este filtro hoy.
+                </div>
+              ) : (
+                visibleOptional.map((task) => (
+                  <TaskCard
+                    key={task.id}
+                    task={task}
+                    onToggle={handleToggleTask}
+                    onToggleSubtask={handleToggleSubtask}
+                    onUpdateCounter={handleUpdateCounter}
+                    onDelete={handleDeleteTask}
+                    onEdit={handleOpenEditTask}
+                  />
+                ))
+              )}
+            </div>
+          </section>
+
+          {/* 4. BRAIN DUMP DIARIO (colapsable en móvil) */}
+          <BrainDumpBox
+            note={currentRecord.note || ''}
+            onChangeNote={handleChangeNote}
+            onExtractTasks={handleExtractDumpTasks}
+            defaultCollapsed={!currentRecord.note}
+          />
+
+          <footer className="pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-500 font-bold flex-wrap gap-2">
             <div className="flex items-center gap-1">
               <CheckCircle2 className="w-3.5 h-3.5 text-cyan-500" />
-              <span>Jarvis Habit Engine</span>
+              <span>Jarvis Habit Engine v1.1</span>
             </div>
 
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={handleSyncDayWithTemplates}
-                className="text-slate-400 hover:text-cyan-400 transition-colors flex items-center gap-1"
-                title="Aplica la configuración de días de la semana de tu rutina a este día"
+                className="text-slate-400 hover:text-cyan-400 transition-colors"
               >
-                <span>🔄 Sincronizar</span>
+                🔄 Sincronizar
               </button>
               <button
                 type="button"
                 onClick={() => setIsCalendarOpen(true)}
-                className="hover:text-cyan-400 transition-colors cursor-pointer"
+                className="hover:text-cyan-400 transition-colors"
               >
                 Histórico →
               </button>
@@ -522,10 +680,8 @@ export function App() {
         </div>
       )}
 
-      {/* PWA Direct Install Banner for Mobile */}
       <PwaInstallBanner />
 
-      {/* Calendar & Historical Stats Modal */}
       <CalendarModal
         isOpen={isCalendarOpen}
         onClose={() => setIsCalendarOpen(false)}
@@ -540,7 +696,13 @@ export function App() {
         onResetToDefaults={handleResetToDefaults}
       />
 
-      {/* New / Edit Task Modal */}
+      <HistorySearchModal
+        isOpen={isSearchOpen}
+        onClose={() => setIsSearchOpen(false)}
+        records={records}
+        onSelectDate={setSelectedDateStr}
+      />
+
       <NewTaskModal
         isOpen={isNewTaskOpen}
         onClose={() => {

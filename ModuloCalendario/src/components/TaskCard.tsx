@@ -1,14 +1,28 @@
 import React, { useState } from 'react';
 import { Task } from '../types';
 import { TaskIcon } from './TaskIcon';
-import { Check, Lock, Unlock, Plus, Minus, Trash2, PartyPopper, Pencil, Calendar } from 'lucide-react';
+import {
+  Check,
+  Lock,
+  Unlock,
+  Plus,
+  Minus,
+  Trash2,
+  PartyPopper,
+  Pencil,
+  Calendar,
+  Pin,
+  ChevronDown,
+  ChevronUp
+} from 'lucide-react';
 import { sound } from '../utils/sound';
 import { triggerTaskCheckConfetti, triggerRewardUnlockConfetti } from '../utils/confetti';
-import { formatActiveDays } from '../utils/storage';
+import { formatActiveDays, TASK_AREAS } from '../utils/storage';
 
 interface TaskCardProps {
   task: Task;
   onToggle: (taskId: string) => void;
+  onToggleSubtask?: (taskId: string, subtaskId: string) => void;
   onUpdateCounter?: (taskId: string, newValue: number) => void;
   onDelete?: (taskId: string) => void;
   onEdit?: (task: Task) => void;
@@ -19,6 +33,7 @@ interface TaskCardProps {
 export const TaskCard: React.FC<TaskCardProps> = ({
   task,
   onToggle,
+  onToggleSubtask,
   onUpdateCounter,
   onDelete,
   onEdit,
@@ -27,9 +42,13 @@ export const TaskCard: React.FC<TaskCardProps> = ({
 }) => {
   const [shaking, setShaking] = useState(false);
   const [showLockedWarning, setShowLockedWarning] = useState(false);
+  const [subtasksExpanded, setSubtasksExpanded] = useState(true);
 
   const isReward = task.category === 'reward';
   const isLocked = isReward && !rewardsUnlocked;
+  const areaMeta = task.area ? TASK_AREAS[task.area] : undefined;
+  const subtasks = task.subtasks || [];
+  const completedSubtasks = subtasks.filter((s) => s.done).length;
 
   const handleCardClick = () => {
     if (isLocked) {
@@ -49,8 +68,6 @@ export const TaskCard: React.FC<TaskCardProps> = ({
       }
       return;
     }
-
-    // Toggle for regular tasks if clicking checkbox area
   };
 
   const handleCheckboxClick = (e: React.MouseEvent) => {
@@ -82,7 +99,6 @@ export const TaskCard: React.FC<TaskCardProps> = ({
     }
   };
 
-  // Determine styling based on category and state
   let cardBorderColor = 'border-slate-700';
   let badgeColor = 'bg-slate-800 text-slate-300';
 
@@ -105,7 +121,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
   return (
     <div
       onClick={handleCardClick}
-      className={`relative group rounded-2xl p-4 transition-all select-none ${
+      className={`relative group rounded-2xl p-3.5 transition-all select-none ${
         isLocked
           ? 'duo-card-locked opacity-75 cursor-not-allowed hover:opacity-85'
           : isReward && !task.claimed
@@ -123,11 +139,11 @@ export const TaskCard: React.FC<TaskCardProps> = ({
         </div>
       )}
 
-      <div className="flex items-center gap-3">
+      <div className="flex items-start gap-3">
         {/* Checkbox or Lock Icon */}
         {isReward ? (
           <div
-            className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 transition-transform ${
+            className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 transition-transform ${
               isLocked
                 ? 'bg-slate-800/80 text-amber-500/70 border-2 border-dashed border-amber-700/50'
                 : task.claimed
@@ -138,7 +154,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
             {isLocked ? (
               <Lock className="w-5 h-5" />
             ) : task.claimed ? (
-              <Check className="w-6 h-6 stroke-[3]" />
+              <Check className="w-5 h-5 stroke-[3]" />
             ) : (
               <Unlock className="w-5 h-5" />
             )}
@@ -147,7 +163,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
           <button
             type="button"
             onClick={handleCheckboxClick}
-            className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 transition-all ${
+            className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 transition-all ${
               task.completed
                 ? task.category === 'mandatory'
                   ? 'bg-emerald-500 text-white shadow-duo-green scale-100'
@@ -157,7 +173,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
             title={task.completed ? 'Marcar incompleta' : 'Marcar completada'}
           >
             <Check
-              className={`w-6 h-6 stroke-[3] transition-transform ${
+              className={`w-5 h-5 stroke-[3] transition-transform ${
                 task.completed ? 'scale-100' : 'scale-50 opacity-0'
               }`}
             />
@@ -166,28 +182,46 @@ export const TaskCard: React.FC<TaskCardProps> = ({
 
         {/* Content */}
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-1.5 flex-wrap">
             <span
               className={`text-slate-400 group-hover:text-cyan-400 transition-colors ${
-                task.completed ? 'line-through text-slate-500' : ''
+                task.completed ? 'text-slate-500' : ''
               }`}
             >
               <TaskIcon name={task.icon} className="w-4 h-4" />
             </span>
             <h4
-              className={`font-extrabold text-sm sm:text-base tracking-tight truncate ${
+              className={`font-extrabold text-sm tracking-tight leading-snug ${
                 task.completed ? 'line-through text-slate-500' : 'text-slate-100'
               } ${isLocked ? 'text-slate-400' : ''}`}
             >
               {task.title}
             </h4>
 
-            {/* Active days pill if scheduled for specific days */}
-            {task.activeDays && task.activeDays.length > 0 && task.activeDays.length < 7 && (
-              <span className="text-[10px] font-extrabold text-cyan-300 bg-cyan-950/80 px-1.5 py-0.5 rounded-md border border-cyan-800/60 flex items-center gap-1 shrink-0">
-                <Calendar className="w-2.5 h-2.5 text-cyan-400" />
-                {formatActiveDays(task.activeDays)}
+            {/* Area badge */}
+            {areaMeta && (
+              <span
+                className={`text-[10px] font-black px-1.5 py-0.5 rounded-md border shrink-0 ${areaMeta.badgeClass}`}
+              >
+                {areaMeta.tag}
               </span>
+            )}
+
+            {/* One-off vs recurring schedule badge */}
+            {task.isOneOff ? (
+              <span className="text-[10px] font-extrabold text-amber-300 bg-amber-950/70 px-1.5 py-0.5 rounded-md border border-amber-800/60 flex items-center gap-0.5 shrink-0">
+                <Pin className="w-2.5 h-2.5" />
+                <span>Puntual</span>
+              </span>
+            ) : (
+              task.activeDays &&
+              task.activeDays.length > 0 &&
+              task.activeDays.length < 7 && (
+                <span className="text-[10px] font-extrabold text-cyan-300 bg-cyan-950/80 px-1.5 py-0.5 rounded-md border border-cyan-800/60 flex items-center gap-1 shrink-0">
+                  <Calendar className="w-2.5 h-2.5 text-cyan-400" />
+                  {formatActiveDays(task.activeDays)}
+                </span>
+              )
             )}
           </div>
 
@@ -199,7 +233,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
 
           {/* Progress bar for counter-based tasks */}
           {task.hasCounter && task.targetValue && (
-            <div className="mt-2.5 flex items-center gap-2">
+            <div className="mt-2 flex items-center gap-2">
               <div className="flex-1 bg-slate-800/80 rounded-full h-2.5 overflow-hidden border border-slate-700">
                 <div
                   className={`h-full transition-all duration-300 rounded-full ${
@@ -220,18 +254,76 @@ export const TaskCard: React.FC<TaskCardProps> = ({
               </span>
             </div>
           )}
+
+          {/* Subtasks checklist */}
+          {subtasks.length > 0 && (
+            <div className="mt-2.5 pt-2 border-t border-slate-800/80">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  sound.playClick();
+                  setSubtasksExpanded((v) => !v);
+                }}
+                className="text-[10px] font-black text-slate-400 hover:text-cyan-300 flex items-center gap-1 mb-1.5"
+              >
+                {subtasksExpanded ? (
+                  <ChevronUp className="w-3 h-3" />
+                ) : (
+                  <ChevronDown className="w-3 h-3" />
+                )}
+                <span>
+                  Subtareas ({completedSubtasks}/{subtasks.length})
+                </span>
+              </button>
+
+              {subtasksExpanded && (
+                <div className="space-y-1">
+                  {subtasks.map((sub) => (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (!sub.done) sound.playCheck();
+                        else sound.playUncheck();
+                        onToggleSubtask?.(task.id, sub.id);
+                      }}
+                      className="w-full text-left flex items-center gap-2 py-0.5 px-1.5 rounded-lg hover:bg-slate-800/70 transition-colors"
+                    >
+                      <span
+                        className={`w-4 h-4 rounded flex items-center justify-center shrink-0 border transition-colors ${
+                          sub.done
+                            ? 'bg-emerald-500 border-emerald-400 text-slate-950'
+                            : 'bg-slate-950 border-slate-600'
+                        }`}
+                      >
+                        {sub.done && <Check className="w-2.5 h-2.5 stroke-[3.5]" />}
+                      </span>
+                      <span
+                        className={`text-xs font-semibold leading-snug ${
+                          sub.done ? 'line-through text-slate-500' : 'text-slate-300'
+                        }`}
+                      >
+                        {sub.text}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Controls / Badges / Actions */}
-        <div className="flex items-center gap-1.5 shrink-0">
-          {/* Stepper controls if counter */}
+        <div className="flex items-center gap-1 shrink-0">
           {task.hasCounter && !isLocked && !task.completed && (
             <div className="flex items-center bg-slate-800/90 rounded-xl p-0.5 border border-slate-700">
               <button
                 type="button"
                 onClick={(e) => handleCounterChange(e, -1)}
                 disabled={(task.currentValue || 0) <= 0}
-                className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-700 disabled:opacity-30 disabled:hover:bg-transparent"
+                className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-700 disabled:opacity-30"
               >
                 <Minus className="w-3.5 h-3.5" />
               </button>
@@ -239,14 +331,13 @@ export const TaskCard: React.FC<TaskCardProps> = ({
                 type="button"
                 onClick={(e) => handleCounterChange(e, 1)}
                 disabled={(task.currentValue || 0) >= (task.targetValue || 1)}
-                className="w-7 h-7 rounded-lg flex items-center justify-center text-cyan-400 hover:text-white hover:bg-cyan-600 disabled:opacity-30 disabled:hover:bg-transparent"
+                className="w-7 h-7 rounded-lg flex items-center justify-center text-cyan-400 hover:text-white hover:bg-cyan-600 disabled:opacity-30"
               >
                 <Plus className="w-3.5 h-3.5" />
               </button>
             </div>
           )}
 
-          {/* Reward duration badge */}
           {isReward && (
             <div className="flex flex-col items-end">
               <span
@@ -261,14 +352,11 @@ export const TaskCard: React.FC<TaskCardProps> = ({
                 </span>
               )}
               {task.claimed && (
-                <span className="text-[10px] text-emerald-400 font-bold mt-1">
-                  ✓ Reclamada
-                </span>
+                <span className="text-[10px] text-emerald-400 font-bold mt-1">✓ Reclamada</span>
               )}
             </div>
           )}
 
-          {/* Edit action on hover */}
           {onEdit && (
             <button
               type="button"
@@ -277,14 +365,13 @@ export const TaskCard: React.FC<TaskCardProps> = ({
                 sound.playClick();
                 onEdit(task);
               }}
-              className="opacity-0 group-hover:opacity-100 transition-opacity p-1.5 text-slate-500 hover:text-cyan-400 hover:bg-cyan-950/40 rounded-lg"
-              title="Editar tarea y días asignados"
+              className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity p-1.5 text-slate-500 hover:text-cyan-400 hover:bg-cyan-950/40 rounded-lg"
+              title="Editar tarea"
             >
               <Pencil className="w-3.5 h-3.5" />
             </button>
           )}
 
-          {/* Delete action on hover */}
           {onDelete && (
             <button
               type="button"
@@ -293,10 +380,10 @@ export const TaskCard: React.FC<TaskCardProps> = ({
                 sound.playClick();
                 onDelete(task.id);
               }}
-              className="opacity-0 group-hover:opacity-100 transition-opacity p-1.5 text-slate-500 hover:text-rose-400 hover:bg-rose-950/40 rounded-lg"
+              className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity p-1.5 text-slate-500 hover:text-rose-400 hover:bg-rose-950/40 rounded-lg"
               title="Eliminar tarea"
             >
-              <Trash2 className="w-4 h-4" />
+              <Trash2 className="w-3.5 h-3.5" />
             </button>
           )}
         </div>

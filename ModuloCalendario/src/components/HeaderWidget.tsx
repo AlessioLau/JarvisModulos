@@ -1,5 +1,17 @@
 import React from 'react';
-import { Flame, Calendar as CalendarIcon, Volume2, VolumeX, Plus, Sparkles, Smartphone, LayoutGrid, ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  Flame,
+  Calendar as CalendarIcon,
+  Volume2,
+  VolumeX,
+  Plus,
+  Sparkles,
+  Smartphone,
+  LayoutGrid,
+  ChevronLeft,
+  ChevronRight,
+  Search
+} from 'lucide-react';
 import { sound } from '../utils/sound';
 import { format, isToday, parseISO, addDays, subDays } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -11,10 +23,11 @@ interface HeaderWidgetProps {
   soundEnabled: boolean;
   onToggleSound: () => void;
   onOpenCalendar: () => void;
+  onOpenSearch: () => void;
   onOpenNewTask: () => void;
   viewMode: 'widget' | 'expanded';
   onToggleViewMode: () => void;
-  completionRate: number; // 0 - 100
+  completionRate: number;
 }
 
 export const HeaderWidget: React.FC<HeaderWidgetProps> = ({
@@ -24,6 +37,7 @@ export const HeaderWidget: React.FC<HeaderWidgetProps> = ({
   soundEnabled,
   onToggleSound,
   onOpenCalendar,
+  onOpenSearch,
   onOpenNewTask,
   viewMode,
   onToggleViewMode,
@@ -34,14 +48,12 @@ export const HeaderWidget: React.FC<HeaderWidgetProps> = ({
 
   const handlePrevDay = () => {
     sound.playClick();
-    const prev = subDays(currentDate, 1);
-    onSelectDate(format(prev, 'yyyy-MM-dd'));
+    onSelectDate(format(subDays(currentDate, 1), 'yyyy-MM-dd'));
   };
 
   const handleNextDay = () => {
     sound.playClick();
-    const next = addDays(currentDate, 1);
-    onSelectDate(format(next, 'yyyy-MM-dd'));
+    onSelectDate(format(addDays(currentDate, 1), 'yyyy-MM-dd'));
   };
 
   const handleGoToday = () => {
@@ -52,59 +64,69 @@ export const HeaderWidget: React.FC<HeaderWidgetProps> = ({
   return (
     <header className="flex flex-col gap-3">
       {/* Top action row */}
-      <div className="flex items-center justify-between gap-2">
-        {/* Brand / Logo */}
+      <div className="flex items-center justify-between gap-1.5">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-xl bg-cyan-500 flex items-center justify-center font-black text-slate-950 shadow-duo-cyan text-sm">
             J
           </div>
-          <div>
-            <h1 className="font-black text-base tracking-tight flex items-center gap-1.5 leading-none">
-              JARVIS <span className="text-[11px] font-bold text-cyan-400 bg-cyan-950/80 px-1.5 py-0.5 rounded border border-cyan-800">DAILY</span>
-            </h1>
-          </div>
+          <h1 className="font-black text-sm tracking-tight flex items-center gap-1 leading-none">
+            JARVIS{' '}
+            <span className="text-[10px] font-bold text-cyan-400 bg-cyan-950/80 px-1.5 py-0.5 rounded border border-cyan-800">
+              DAILY
+            </span>
+          </h1>
         </div>
 
-        {/* Right utility buttons */}
-        <div className="flex items-center gap-1.5">
-          {/* Streak pill (Duolingo style) */}
+        <div className="flex items-center gap-1">
+          {/* Streak pill */}
           <button
             type="button"
             onClick={onOpenCalendar}
-            className="flex items-center gap-1.5 bg-amber-500/15 border-2 border-amber-500/30 hover:border-amber-400 px-3 py-1.5 rounded-2xl transition-all group active:scale-95 shadow-sm"
-            title="Racha de días cumplidos. ¡Haz clic para ver el calendario!"
+            className="flex items-center gap-1 bg-amber-500/15 border-2 border-amber-500/30 hover:border-amber-400 px-2.5 py-1 rounded-2xl transition-all active:scale-95"
+            title="Racha de días cumplidos"
           >
-            <Flame className="w-4 h-4 text-amber-400 fill-amber-400 animate-bounceSubtle group-hover:scale-110 transition-transform" />
-            <span className="font-black text-xs text-amber-300 font-mono">
-              {streak} {streak === 1 ? 'DÍA' : 'DÍAS'}
-            </span>
+            <Flame className="w-3.5 h-3.5 text-amber-400 fill-amber-400 animate-bounceSubtle" />
+            <span className="font-black text-xs text-amber-300 font-mono">{streak}</span>
           </button>
 
-          {/* Sound Toggle */}
+          {/* Search History */}
           <button
             type="button"
-            onClick={onToggleSound}
-            className="w-9 h-9 rounded-xl bg-slate-800 border-2 border-slate-700 hover:border-slate-500 flex items-center justify-center text-slate-300 hover:text-white transition-all active:scale-90"
-            title={soundEnabled ? 'Silenciar sonidos' : 'Activar sonidos'}
+            onClick={() => {
+              sound.playClick();
+              onOpenSearch();
+            }}
+            className="w-8 h-8 rounded-xl bg-slate-800 border-2 border-slate-700 hover:border-cyan-400 flex items-center justify-center text-slate-300 hover:text-cyan-300 active:scale-90"
+            title="Buscar en todo el historial y Brain Dumps"
           >
-            {soundEnabled ? (
-              <Volume2 className="w-4 h-4 text-cyan-400" />
-            ) : (
-              <VolumeX className="w-4 h-4 text-slate-500" />
-            )}
+            <Search className="w-3.5 h-3.5" />
           </button>
 
-          {/* Calendar button */}
+          {/* Calendar */}
           <button
             type="button"
             onClick={() => {
               sound.playClick();
               onOpenCalendar();
             }}
-            className="w-9 h-9 rounded-xl bg-slate-800 border-2 border-slate-700 hover:border-slate-500 flex items-center justify-center text-slate-300 hover:text-white transition-all active:scale-90"
+            className="w-8 h-8 rounded-xl bg-slate-800 border-2 border-slate-700 hover:border-slate-500 flex items-center justify-center text-indigo-400 active:scale-90"
             title="Calendario e histórico"
           >
-            <CalendarIcon className="w-4 h-4 text-indigo-400" />
+            <CalendarIcon className="w-3.5 h-3.5" />
+          </button>
+
+          {/* Sound Toggle */}
+          <button
+            type="button"
+            onClick={onToggleSound}
+            className="w-8 h-8 rounded-xl bg-slate-800 border-2 border-slate-700 hover:border-slate-500 flex items-center justify-center text-slate-300 active:scale-90"
+            title={soundEnabled ? 'Silenciar sonidos' : 'Activar sonidos'}
+          >
+            {soundEnabled ? (
+              <Volume2 className="w-3.5 h-3.5 text-cyan-400" />
+            ) : (
+              <VolumeX className="w-3.5 h-3.5 text-slate-500" />
+            )}
           </button>
 
           {/* View Mode Toggle */}
@@ -114,28 +136,27 @@ export const HeaderWidget: React.FC<HeaderWidgetProps> = ({
               sound.playClick();
               onToggleViewMode();
             }}
-            className="w-9 h-9 rounded-xl bg-slate-800 border-2 border-slate-700 hover:border-slate-500 flex items-center justify-center text-slate-300 hover:text-white transition-all active:scale-90 hidden sm:flex"
-            title={viewMode === 'widget' ? 'Modo Expandido' : 'Modo Widget Móvil'}
+            className="w-8 h-8 rounded-xl bg-slate-800 border-2 border-slate-700 hover:border-slate-500 hidden sm:flex items-center justify-center text-teal-400 active:scale-90"
+            title={viewMode === 'widget' ? 'Modo Command Center PC' : 'Modo Widget Móvil'}
           >
             {viewMode === 'widget' ? (
-              <LayoutGrid className="w-4 h-4 text-teal-400" />
+              <LayoutGrid className="w-3.5 h-3.5" />
             ) : (
-              <Smartphone className="w-4 h-4 text-teal-400" />
+              <Smartphone className="w-3.5 h-3.5" />
             )}
           </button>
 
-          {/* Add task button */}
+          {/* Add task */}
           <button
             type="button"
             onClick={() => {
               sound.playClick();
               onOpenNewTask();
             }}
-            className="duo-btn-cyan text-slate-950 font-black px-2.5 py-1.5 rounded-xl text-xs flex items-center gap-1 active:scale-95"
+            className="duo-btn-cyan text-slate-950 font-black px-2 py-1.5 rounded-xl text-xs flex items-center gap-0.5 active:scale-95"
             title="Agregar nueva tarea o recompensa"
           >
             <Plus className="w-4 h-4 stroke-[3]" />
-            <span className="hidden sm:inline">Nueva</span>
           </button>
         </div>
       </div>
@@ -209,4 +230,3 @@ export const HeaderWidget: React.FC<HeaderWidgetProps> = ({
     </header>
   );
 };
-

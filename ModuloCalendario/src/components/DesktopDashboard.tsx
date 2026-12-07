@@ -1,31 +1,33 @@
 import React from 'react';
-import { 
-  Task, 
-  DayRecord, 
-  StreakStats 
-} from '../types';
+import { DayRecord, MicroHabit, StreakStats, Task, TaskArea } from '../types';
 import { TaskCard } from './TaskCard';
 import { MiniCalendar } from './MiniCalendar';
 import { JarvisMascot } from './JarvisMascot';
-import { 
-  ShieldAlert, 
-  Sparkles, 
-  Gift, 
-  Flame, 
-  Trophy, 
-  Volume2, 
-  VolumeX, 
-  Plus, 
-  Smartphone, 
-  ChevronLeft, 
-  ChevronRight, 
-  CheckCircle2, 
-  Lock, 
-  Unlock, 
-  Download, 
-  Upload, 
+import { WeekStrip } from './WeekStrip';
+import { RutinarioBar } from './RutinarioBar';
+import { BrainDumpBox } from './BrainDumpBox';
+import { TASK_AREAS } from '../utils/storage';
+import {
+  ShieldAlert,
+  Sparkles,
+  Gift,
+  Flame,
+  Trophy,
+  Volume2,
+  VolumeX,
+  Plus,
+  Smartphone,
+  ChevronLeft,
+  ChevronRight,
+  CheckCircle2,
+  Lock,
+  Unlock,
+  Download,
+  Upload,
   RotateCcw,
-  PartyPopper
+  PartyPopper,
+  Search,
+  History
 } from 'lucide-react';
 import { sound } from '../utils/sound';
 import { format, parseISO, isToday, addDays, subDays } from 'date-fns';
@@ -39,18 +41,31 @@ interface DesktopDashboardProps {
   mandatoryTasks: Task[];
   optionalTasks: Task[];
   rewardTasks: Task[];
+  microHabits: MicroHabit[];
+  note: string;
+  areaFilter: TaskArea | 'all';
+  onChangeAreaFilter: (area: TaskArea | 'all') => void;
+  rolloverInfo: { sourceDate: string | null; tasks: Task[] };
+  onBringRolloverTasks: () => void;
   allMandatoryDone: boolean;
   completedMandatoryCount: number;
   completionRate: number;
   soundEnabled: boolean;
   onToggleSound: () => void;
   onSwitchToMobile: () => void;
+  onOpenSearch: () => void;
   onOpenNewTask: () => void;
   onOpenEditTask: (task: Task) => void;
   onToggleTask: (taskId: string) => void;
+  onToggleSubtask: (taskId: string, subtaskId: string) => void;
   onUpdateCounter: (taskId: string, newValue: number) => void;
   onDeleteTask: (taskId: string) => void;
   onClaimReward: (taskId: string) => void;
+  onToggleMicroHabit: (habitId: string) => void;
+  onAddMicroHabit: (label: string) => void;
+  onRemoveMicroHabit: (habitId: string, label: string) => void;
+  onChangeNote: (nextNote: string) => void;
+  onExtractDumpTasks: (tasks: Task[], remainingNote: string) => void;
   onSyncDayWithTemplates: () => void;
   onResetToDefaults: () => void;
   onImportRecords: (imported: Record<string, DayRecord>) => void;
@@ -64,24 +79,47 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
   mandatoryTasks,
   optionalTasks,
   rewardTasks,
+  microHabits,
+  note,
+  areaFilter,
+  onChangeAreaFilter,
+  rolloverInfo,
+  onBringRolloverTasks,
   allMandatoryDone,
   completedMandatoryCount,
   completionRate,
   soundEnabled,
   onToggleSound,
   onSwitchToMobile,
+  onOpenSearch,
   onOpenNewTask,
   onOpenEditTask,
   onToggleTask,
+  onToggleSubtask,
   onUpdateCounter,
   onDeleteTask,
   onClaimReward,
+  onToggleMicroHabit,
+  onAddMicroHabit,
+  onRemoveMicroHabit,
+  onChangeNote,
+  onExtractDumpTasks,
   onSyncDayWithTemplates,
   onResetToDefaults,
   onImportRecords
 }) => {
   const currentDate = parseISO(currentDateStr);
   const isViewingToday = isToday(currentDate);
+
+  const visibleMandatory =
+    areaFilter === 'all'
+      ? mandatoryTasks
+      : mandatoryTasks.filter((t) => t.area === areaFilter);
+
+  const visibleOptional =
+    areaFilter === 'all'
+      ? optionalTasks
+      : optionalTasks.filter((t) => t.area === areaFilter);
 
   const handlePrevDay = () => {
     sound.playClick();
@@ -100,10 +138,14 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
 
   const handleExport = () => {
     sound.playClick();
-    const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(records, null, 2));
+    const dataStr =
+      'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(records, null, 2));
     const downloadAnchor = document.createElement('a');
     downloadAnchor.setAttribute('href', dataStr);
-    downloadAnchor.setAttribute('download', `jarvis_backup_${format(new Date(), 'yyyy-MM-dd')}.json`);
+    downloadAnchor.setAttribute(
+      'download',
+      `jarvis_backup_${format(new Date(), 'yyyy-MM-dd')}.json`
+    );
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
@@ -119,7 +161,7 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
         onImportRecords(parsed);
         sound.playUnlockRewards();
         alert('¡Histórico importado con éxito!');
-      } catch (err) {
+      } catch {
         alert('Archivo JSON no válido.');
       }
     };
@@ -129,8 +171,7 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
   return (
     <div className="w-full max-w-7xl mx-auto flex flex-col gap-5 px-4 py-4 animate-fadeIn">
       {/* Top PC Command Bar */}
-      <header className="bg-slate-900/90 border-2 border-slate-800 rounded-3xl p-4 shadow-xl flex items-center justify-between gap-4 backdrop-blur-md">
-        {/* Brand */}
+      <header className="bg-slate-900/90 border-2 border-slate-800 rounded-3xl p-4 shadow-xl flex flex-wrap items-center justify-between gap-4 backdrop-blur-md">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-2xl bg-cyan-500 flex items-center justify-center font-black text-slate-950 shadow-duo-cyan text-base">
             J
@@ -141,17 +182,16 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
                 JARVIS DAILY
               </h1>
               <span className="text-[10px] font-extrabold text-cyan-400 bg-cyan-950/90 px-2 py-0.5 rounded-full border border-cyan-800">
-                COMMAND CENTER PC
+                COMMAND CENTER v1.1
               </span>
             </div>
             <p className="text-xs text-slate-400 font-medium mt-0.5">
-              Protocolo de hábitos, estudio y desbloqueo de recompensas
+              Rutina, pendientes por área, Brain Dump diario y recompensas
             </p>
           </div>
         </div>
 
-        {/* Global Utilities */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2 flex-wrap">
           {/* Streak Flame Pill */}
           <div className="flex items-center gap-2 bg-amber-500/15 border-2 border-amber-500/30 px-3.5 py-1.5 rounded-2xl shadow-sm">
             <Flame className="w-5 h-5 text-amber-400 fill-amber-400 animate-bounceSubtle" />
@@ -164,6 +204,20 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
               </span>
             </div>
           </div>
+
+          {/* Search History Button */}
+          <button
+            type="button"
+            onClick={() => {
+              sound.playClick();
+              onOpenSearch();
+            }}
+            className="px-3 py-2 rounded-2xl bg-slate-800 border-2 border-slate-700 hover:border-cyan-400 text-slate-300 hover:text-cyan-300 flex items-center gap-1.5 text-xs font-bold transition-all active:scale-95"
+            title="Buscar en todo el historial y Brain Dumps"
+          >
+            <Search className="w-4 h-4 text-cyan-400" />
+            <span>Buscar</span>
+          </button>
 
           {/* Sound Toggle */}
           <button
@@ -187,7 +241,6 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
               onSwitchToMobile();
             }}
             className="px-3 py-2 rounded-2xl bg-slate-800 border-2 border-slate-700 hover:border-teal-400 text-slate-300 hover:text-teal-300 flex items-center gap-1.5 text-xs font-bold transition-all active:scale-95"
-            title="Cambiar a vista compacta de widget de celular"
           >
             <Smartphone className="w-4 h-4 text-teal-400" />
             <span>Vista Celular</span>
@@ -203,19 +256,15 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
             className="duo-btn-cyan text-slate-950 font-black px-4 py-2.5 rounded-2xl text-xs flex items-center gap-1.5 active:scale-95 shadow-duo-cyan"
           >
             <Plus className="w-4 h-4 stroke-[3]" />
-            <span>Nueva Tarea / Hábito</span>
+            <span>Nueva Tarea</span>
           </button>
         </div>
       </header>
 
       {/* 3-COLUMN COMMAND CENTER GRID */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        
-        {/* ========================================================= */}
-        {/* COLUMNA 1 (IZQUIERDA, 3 cols): ASISTENTE, CALENDARIO & STATS */}
-        {/* ========================================================= */}
+        {/* COLUMNA 1 (3 cols): ASISTENTE, CALENDARIO & STATS */}
         <div className="lg:col-span-3 flex flex-col gap-4">
-          {/* Jarvis Mascot Box */}
           <JarvisMascot
             completedMandatory={completedMandatoryCount}
             totalMandatory={mandatoryTasks.length}
@@ -223,15 +272,12 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
             streak={streakStats.currentStreak}
           />
 
-          {/* Mini Calendar Integrado */}
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between px-1">
               <span className="text-xs font-black uppercase text-slate-400 tracking-wider">
-                Navegación Rápida
+                Calendario Mensual
               </span>
-              <span className="text-[11px] font-bold text-cyan-400">
-                Selecciona cualquier día
-              </span>
+              <span className="text-[11px] font-bold text-cyan-400">Elegí cualquier día</span>
             </div>
             <MiniCalendar
               selectedDateStr={currentDateStr}
@@ -240,7 +286,7 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
             />
           </div>
 
-          {/* Estadísticas de Rendimiento */}
+          {/* Stats */}
           <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 flex flex-col gap-2.5">
             <span className="text-xs font-black uppercase text-slate-400 tracking-wider">
               Métricas Duolingo
@@ -270,14 +316,13 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
             </div>
           </div>
 
-          {/* Backups & Actions */}
+          {/* Backups */}
           <div className="flex items-center justify-between bg-slate-900/60 border border-slate-800/80 rounded-2xl p-2.5 text-xs">
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={handleExport}
                 className="px-2 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center gap-1 font-bold text-[11px]"
-                title="Descargar copia JSON de tu histórico"
               >
                 <Download className="w-3 h-3 text-cyan-400" />
                 <span>Backup</span>
@@ -304,18 +349,15 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
           </div>
         </div>
 
-        {/* ========================================================= */}
-        {/* COLUMNA 2 (CENTRAL, 5 cols): RUTINA DEL DÍA (OBLIGATORIAS + OPCIONALES) */}
-        {/* ========================================================= */}
+        {/* COLUMNA 2 (5 cols): SEMANA, RUTINARIO, OBLIGATORIAS Y PENDIENTES */}
         <div className="lg:col-span-5 flex flex-col gap-4">
-          {/* Date Selector & Day Progress Header */}
+          {/* Date Selector + WeekStrip + Progress */}
           <div className="bg-slate-900/90 border-2 border-slate-800 rounded-3xl p-4 shadow-xl flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <button
                 type="button"
                 onClick={handlePrevDay}
-                className="p-1.5 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white transition-colors"
-                title="Día anterior"
+                className="p-1.5 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white"
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
@@ -343,25 +385,33 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
               <button
                 type="button"
                 onClick={handleNextDay}
-                className="p-1.5 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white transition-colors"
-                title="Día siguiente"
+                className="p-1.5 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white"
               >
                 <ChevronRight className="w-5 h-5" />
               </button>
             </div>
 
-            {/* Duolingo Progress Bar */}
+            <WeekStrip
+              selectedDateStr={currentDateStr}
+              onSelectDate={onSelectDate}
+              records={records}
+            />
+
             <div>
               <div className="flex justify-between items-center text-xs font-black mb-1">
                 <span className="text-slate-400 flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
-                  Progreso de Metas Obligatorias
+                  Metas Obligatorias
                 </span>
-                <span className={`font-mono ${completionRate === 100 ? 'text-emerald-400' : 'text-slate-300'}`}>
+                <span
+                  className={`font-mono ${
+                    completionRate === 100 ? 'text-emerald-400' : 'text-slate-300'
+                  }`}
+                >
                   {completionRate}% {completionRate === 100 && '¡COMPLETO! 🎉'}
                 </span>
               </div>
-              <div className="w-full bg-slate-950 rounded-full h-3.5 p-0.5 border border-slate-800 overflow-hidden shadow-inner">
+              <div className="w-full bg-slate-950 rounded-full h-3 p-0.5 border border-slate-800 overflow-hidden">
                 <div
                   className={`h-full rounded-full transition-all duration-500 ${
                     completionRate === 100
@@ -372,6 +422,69 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
                 />
               </div>
             </div>
+          </div>
+
+          {/* Rutinario micro-chips */}
+          <RutinarioBar
+            habits={microHabits}
+            onToggleHabit={onToggleMicroHabit}
+            onAddHabit={onAddMicroHabit}
+            onRemoveHabit={onRemoveMicroHabit}
+          />
+
+          {/* Rollover Banner (Traer pendientes de ayer) */}
+          {rolloverInfo.tasks.length > 0 && rolloverInfo.sourceDate && (
+            <div className="bg-indigo-950/50 border-2 border-indigo-500/40 rounded-2xl p-3 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 min-w-0">
+                <History className="w-4 h-4 text-indigo-400 shrink-0" />
+                <p className="text-xs font-bold text-indigo-200 truncate">
+                  Quedaron <strong>{rolloverInfo.tasks.length}</strong> pendientes del{' '}
+                  {format(parseISO(rolloverInfo.sourceDate), 'd MMM', { locale: es })}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onBringRolloverTasks}
+                className="duo-btn-purple text-white text-[11px] font-black px-3 py-1.5 rounded-xl shrink-0 active:scale-95"
+              >
+                Traer a hoy
+              </button>
+            </div>
+          )}
+
+          {/* Area Filter Pills */}
+          <div className="flex items-center gap-1.5 flex-wrap px-1">
+            <button
+              type="button"
+              onClick={() => {
+                sound.playClick();
+                onChangeAreaFilter('all');
+              }}
+              className={`px-2.5 py-1 rounded-xl text-[11px] font-black border transition-all ${
+                areaFilter === 'all'
+                  ? 'bg-cyan-500 text-slate-950 border-cyan-400'
+                  : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-slate-200'
+              }`}
+            >
+              Todas
+            </button>
+            {Object.values(TASK_AREAS).map((a) => (
+              <button
+                key={a.id}
+                type="button"
+                onClick={() => {
+                  sound.playClick();
+                  onChangeAreaFilter(a.id);
+                }}
+                className={`px-2.5 py-1 rounded-xl text-[11px] font-black border transition-all ${
+                  areaFilter === a.id
+                    ? a.activeBtnClass
+                    : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-slate-200'
+                }`}
+              >
+                {a.tag}
+              </button>
+            ))}
           </div>
 
           {/* 1. SECCIÓN OBLIGATORIAS */}
@@ -389,16 +502,19 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
             </div>
 
             <div className="space-y-2.5">
-              {mandatoryTasks.length === 0 ? (
-                <div className="text-center py-6 border-2 border-dashed border-slate-800 rounded-2xl text-slate-500 text-xs">
-                  Sin tareas obligatorias programadas para este día.
+              {visibleMandatory.length === 0 ? (
+                <div className="text-center py-5 border-2 border-dashed border-slate-800 rounded-2xl text-slate-500 text-xs">
+                  {areaFilter === 'all'
+                    ? 'Sin tareas obligatorias programadas para este día.'
+                    : `Sin obligatorias en ${TASK_AREAS[areaFilter].tag}.`}
                 </div>
               ) : (
-                mandatoryTasks.map((task) => (
+                visibleMandatory.map((task) => (
                   <TaskCard
                     key={task.id}
                     task={task}
                     onToggle={onToggleTask}
+                    onToggleSubtask={onToggleSubtask}
                     onUpdateCounter={onUpdateCounter}
                     onDelete={onDeleteTask}
                     onEdit={onOpenEditTask}
@@ -408,13 +524,13 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
             </div>
           </section>
 
-          {/* 2. SECCIÓN OPCIONALES & HÁBITOS */}
+          {/* 2. SECCIÓN PENDIENTES & OPCIONALES */}
           <section className="bg-slate-900/60 border border-slate-800 rounded-3xl p-4 flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-purple-400" />
                 <h3 className="text-xs font-black uppercase tracking-wider text-slate-200">
-                  Tareas Opcionales & Hábitos
+                  Pendientes del Día & Opcionales
                 </h3>
               </div>
               <span className="text-[11px] font-mono font-bold bg-slate-800 text-purple-300 px-2.5 py-0.5 rounded-full border border-slate-700">
@@ -423,16 +539,19 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
             </div>
 
             <div className="space-y-2.5">
-              {optionalTasks.length === 0 ? (
-                <div className="text-center py-6 border-2 border-dashed border-slate-800 rounded-2xl text-slate-500 text-xs">
-                  Sin tareas opcionales hoy.
+              {visibleOptional.length === 0 ? (
+                <div className="text-center py-5 border-2 border-dashed border-slate-800 rounded-2xl text-slate-500 text-xs">
+                  {areaFilter === 'all'
+                    ? 'Sin pendientes extra hoy. Podés extraerlos directo desde tu Brain Dump →'
+                    : `Sin pendientes en ${TASK_AREAS[areaFilter].tag}.`}
                 </div>
               ) : (
-                optionalTasks.map((task) => (
+                visibleOptional.map((task) => (
                   <TaskCard
                     key={task.id}
                     task={task}
                     onToggle={onToggleTask}
+                    onToggleSubtask={onToggleSubtask}
                     onUpdateCounter={onUpdateCounter}
                     onDelete={onDeleteTask}
                     onEdit={onOpenEditTask}
@@ -442,23 +561,27 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
             </div>
           </section>
 
-          {/* Sync Button */}
           <div className="flex justify-end">
             <button
               type="button"
               onClick={onSyncDayWithTemplates}
               className="text-xs font-bold text-slate-400 hover:text-cyan-400 flex items-center gap-1 transition-colors px-2 py-1 rounded-lg hover:bg-slate-900"
-              title="Aplica los días de la semana y metas de tu rutina a este día"
             >
-              <span>🔄 Sincronizar tareas según días de la semana</span>
+              <span>🔄 Sincronizar rutina fija de este día</span>
             </button>
           </div>
         </div>
 
-        {/* ========================================================= */}
-        {/* COLUMNA 3 (DERECHA, 4 cols): BÓVEDA DE RECOMPENSAS & OCIO */}
-        {/* ========================================================= */}
+        {/* COLUMNA 3 (4 cols): BRAIN DUMP DIARIO + BÓVEDA DE RECOMPENSAS */}
         <div className="lg:col-span-4 flex flex-col gap-4">
+          {/* Brain Dump Box always open on PC! */}
+          <BrainDumpBox
+            note={note}
+            onChangeNote={onChangeNote}
+            onExtractTasks={onExtractDumpTasks}
+          />
+
+          {/* Bóveda de Recompensas */}
           <div className="bg-slate-900/90 border-2 border-slate-800 rounded-3xl p-5 shadow-xl flex flex-col gap-4">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2">
@@ -474,7 +597,6 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
               </div>
             </div>
 
-            {/* Protocol Status Interactive Banner */}
             <div
               className={`rounded-2xl p-4 border-2 transition-all duration-300 ${
                 allMandatoryDone
@@ -484,16 +606,16 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
             >
               <div className="flex items-center gap-3">
                 <div
-                  className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 transition-transform ${
+                  className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
                     allMandatoryDone
                       ? 'bg-emerald-500 text-slate-950 shadow-duo-green animate-bounceSubtle'
                       : 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
                   }`}
                 >
                   {allMandatoryDone ? (
-                    <Unlock className="w-6 h-6 stroke-[2.5]" />
+                    <Unlock className="w-5 h-5 stroke-[2.5]" />
                   ) : (
-                    <Lock className="w-6 h-6 stroke-[2.5]" />
+                    <Lock className="w-5 h-5 stroke-[2.5]" />
                   )}
                 </div>
 
@@ -510,17 +632,16 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
                   <h4 className="font-extrabold text-xs text-slate-100">
                     {allMandatoryDone
                       ? '¡Todas las obligatorias completadas! Recompensas activas.'
-                      : `Faltan ${mandatoryTasks.length - completedMandatoryCount} tareas obligatorias para desbloquear.`}
+                      : `Faltan ${mandatoryTasks.length - completedMandatoryCount} obligatorias para desbloquear.`}
                   </h4>
                 </div>
               </div>
             </div>
 
-            {/* List of Rewards */}
             <div className="space-y-3">
               {rewardTasks.length === 0 ? (
                 <div className="text-center py-6 border-2 border-dashed border-slate-800 rounded-2xl text-slate-500 text-xs">
-                  Sin recompensas configuradas. Agrega gaming o descanso.
+                  Sin recompensas configuradas.
                 </div>
               ) : (
                 rewardTasks.map((task) => (
@@ -537,9 +658,8 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
               )}
             </div>
 
-            {/* Reclaimed history today */}
             {rewardTasks.some((t) => t.claimed) && (
-              <div className="mt-2 pt-3 border-t border-slate-800">
+              <div className="mt-1 pt-3 border-t border-slate-800">
                 <span className="text-[11px] font-extrabold text-emerald-400 flex items-center gap-1.5 mb-1.5">
                   <PartyPopper className="w-3.5 h-3.5" />
                   Recompensas disfrutadas hoy:
@@ -563,13 +683,11 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
             )}
           </div>
         </div>
-
       </div>
 
-      {/* Footer */}
       <footer className="mt-2 text-center text-xs text-slate-500 font-bold flex items-center justify-center gap-1.5">
         <CheckCircle2 className="w-4 h-4 text-cyan-500" />
-        <span>Jarvis Command Center • PWA habilitada para móvil y escritorio</span>
+        <span>Jarvis Command Center v1.1 • Rutina + Brain Dump + Buscador Histórico</span>
       </footer>
     </div>
   );
