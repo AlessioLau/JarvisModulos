@@ -1,0 +1,203 @@
+import {
+  calculateStreak,
+  getSavedRecords,
+  getTaskTemplates,
+  getMicroHabitTemplates,
+  getTodayKey,
+  createDayRecordFromTemplate,
+  seedInitialHistoryIfEmpty
+} from '../../ModuloCalendario/src/utils/storage';
+import { loadFinanceState, getCurrentMonthKey } from '../../ModuloFinanzas/src/utils/storage';
+import { convertAmount, formatMoney } from '../../ModuloFinanzas/src/utils/currency';
+import { loadBrainState } from '../../ModuloCerebro/src/utils/storage';
+import { format } from 'date-fns';
+
+export interface HubTelemetry {
+  calendar: {
+    streak: number;
+    bestStreak: number;
+    mandatoryDone: number;
+    mandatoryTotal: number;
+    rewardsUnlocked: boolean;
+    microDone: number;
+    microTotal: number;
+  };
+  finance: {
+    balanceFormatted: string;
+    balanceNegative: boolean;
+    savingsFormatted: string;
+    exceededBudgets: number;
+    pendingBills: number;
+    displayCurrency: 'ARS' | 'USD';
+    exchangeRate: number;
+  };
+  brain: {
+    urgentCount: number;
+    totalOpenCards: number;
+    printersPrinting: number;
+    printersTotal: number;
+    printersMaintenance: number;
+    activeOrders3D: number;
+    notesCount: number;
+  };
+}
+
+export const readHubTelemetry = (): HubTelemetry => {
+  // 1. Calendar telemetry
+  seedInitialHistoryIfEmpty();
+  const records = getSavedRecords();
+  const templates = getTaskTemplates();
+  const microLabels = getMicroHabitTemplates();
+  const todayKey = getTodayKey();
+  const todayRec =
+    records[todayKey] || createDayRecordFromTemplate(todayKey, templates, microLabels);
+  const streakStats = calculateStreak(records);
+
+  const mandatory = todayRec.tasks.filter((t) => t.category === 'mandatory');
+  const mandatoryDone = mandatory.filter((t) => t.completed).length;
+  const micro = todayRec.microHabits || [];
+
+  // 2. Finance telemetry
+  const fin = loadFinanceState();
+  const currentMonth = getCurrentMonthKey();
+  const monthTxs = fin.transactions.filter((t) => t.date.startsWith(currentMonth));
+
+  const income = monthTxs
+    .filter((t) => t.type === 'income')
+    .reduce(
+      (sum, t) => sum + convertAmount(t.amount, t.currency, fin.displayCurrency, fin.exchangeRate),
+      0
+    );
+
+  const expense = monthTxs
+    .filter((t) => t.type === 'expense')
+    .reduce(
+      (sum, t) => sum + convertAmount(t.amount, t.currency, fin.displayCurrency, fin.exchangeRate),
+      0
+    );
+
+  const balance = income - expense;
+
+  const savingsTotal = fin.goals.reduce(
+    (sum, g) =>
+      sum + convertAmount(g.currentAmount, g.currency, fin.displayCurrency, fin.exchangeRate),
+    0
+  );
+
+  let exceededBudgets = 0;
+  for (const b of fin.budgets) {
+    const spent = monthTxs
+      .filter((t) => t.type === 'expense' && t.category === b.category)
+      .reduce(
+        (sum, t) => sum + convertAmount(t.amount, t.currency, b.currency, fin.exchangeRate),
+        0
+      );
+    if (b.limitAmount > 0 && spent >= b.limitAmount) exceededBudgets++;
+  }
+
+  const pendingBills =
+    fin.subscriptions.filter((s) => !s.paidMonths.includes(currentMonth)).length +
+    fin.installments.filter(
+      (p) => p.paidInstallments < p.totalInstallments && !p.paidMonths.includes(currentMonth)
+    ).length;
+
+  // 3. Brain & 3D Farm telemetry
+  const brain = loadBrainState();
+  const openCards = brain.cards.filter((c) => !c.completed);
+  const urgentCount = openCards.filter((c) => c.column === 'urgente').length;
+  const printersPrinting = brain.printers.filter((p) => p.status === 'printing').length;
+  const printersMaintenance = brain.printers.filter((p) => p.status === 'maintenance').length;
+  const activeOrders3D = brain.orders3d.filter((o) => o.stage !== 'listo').length;
+
+  return {
+    calendar: {
+      streak: streakStats.currentStreak,
+      bestStreak: streakStats.bestStreak,
+      mandatoryDone,
+      mandatoryTotal: mandatory.length,
+      rewardsUnlocked: mandatory.length > 0 && mandatoryDone === mandatory.length,
+      microDone: micro.filter((m) => m.done).length,
+      microTotal: micro.length
+    },
+    finance: {
+      balanceFormatted: formatMoney(balance, fin.displayCurrency),
+      balanceNegative: balance < 0,
+      savingsFormatted: formatMoney(savingsTotal, fin.displayCurrency, true),
+      exceededBudgets,
+      pendingBills,
+      displayCurrency: fin.displayCurrency,
+      exchangeRate: fin.exchangeRate
+    },
+    brain: {
+      urgentCount,
+      totalOpenCards: openCards.length,
+      printersPrinting,
+      printersTotal: brain.printers.length,
+      printersMaintenance,
+      activeOrders3D,
+      notesCount: brain.notes.length
+    }
+  };
+};
+
+// All Jarvis localStorage keys backed up into a single master JSON file
+const ALL_JARVIS_KEYS = [
+  'jarvis_daily_records_v1',
+  'jarvis_daily_templates_v1',
+  'jarvis_micro_habits_v1',
+  'jarvis_finanzas_state_v1',
+  'jarvis_cerebro_state_v1'
+];
+
+export const exportMasterJarvisBackup = () => {
+  const payload: Record<string, unknown> = {
+    jarvisBackupVersion: '1.0',
+    exportedAt: new Date().toISOString(),
+    storage: {} as Record<string, unknown>
+  };
+
+  const storageObj = payload.storage as Record<string, unknown>;
+  for (const key of ALL_JARVIS_KEYS) {
+    const raw = localStorage.getItem(key);
+    if (raw) {
+      try {
+        storageObj[key] = JSON.parse(raw);
+      } catch {
+        storageObj[key] = raw;
+      }
+    }
+  }
+
+  const dataStr =
+    'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(payload, null, 2));
+  const a = document.createElement('a');
+  a.setAttribute('href', dataStr);
+  a.setAttribute('download', `JARVIS_OS_BACKUP_TOTAL_${format(new Date(), 'yyyy-MM-dd')}.json`);
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+};
+
+export const importMasterJarvisBackup = (jsonText: string): boolean => {
+  try {
+    const parsed = JSON.parse(jsonText);
+    if (!parsed || typeof parsed !== 'object' || !parsed.storage) {
+      return false;
+    }
+    const storageObj = parsed.storage as Record<string, unknown>;
+    let restoredCount = 0;
+    for (const key of ALL_JARVIS_KEYS) {
+      if (storageObj[key] !== undefined) {
+        const val =
+          typeof storageObj[key] === 'string'
+            ? (storageObj[key] as string)
+            : JSON.stringify(storageObj[key]);
+        localStorage.setItem(key, val);
+        restoredCount++;
+      }
+    }
+    return restoredCount > 0;
+  } catch {
+    return false;
+  }
+};

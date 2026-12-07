@@ -1,50 +1,59 @@
-# 🤖 Suite de Módulos Jarvis
+# 🤖 Jarvis OS — Suite de Organización Integral
 
-Repositorio central con los diferentes módulos independientes de productividad y organización integral del ecosistema **Jarvis**.
+Ecosistema modular de productividad personal con estética **Jarvis + Duolingo**, soporte **PWA instalable en celular** e interfaz dedicada **Command Center para PC**.
 
----
-
-## 📂 Módulos Actuales
-
-### 1. [`ModuloCalendario`](./ModuloCalendario)
-- **Propósito:** Rutina diaria, seguimiento de hábitos y sistema de recompensas gamificado inspirado en los widgets de Duolingo.
-- **Características:**
-  - 📌 División del día en Tareas Obligatorias, Opcionales y Recompensas desbloqueables.
-  - 🏋️‍♂️ Programación de tareas según días de la semana (ej: Gym 3 días a la semana).
-  - 🔒 Bóveda de Recompensas con candado y desbloqueo mediante celebración (confeti y fanfarria sonora).
-  - 📅 Calendario mensual integrado con cálculo de rachas (streaks 🔥).
-  - 📱 Soporte PWA para instalarlo como App nativa en el celular.
-  - 💻 Command Center de 3 columnas optimizado para PC.
-- **Tecnologías:** React, TypeScript, Vite, Tailwind CSS, Web Audio API, Service Worker.
-
-### 2. [`ModuloFinanzas`](./ModuloFinanzas)
-- **Propósito:** Control integral de finanzas personales en ARS y USD con estética gamificada Jarvis + Duolingo.
-- **Características:**
-  - 💵 Multimoneda **ARS + USD** con cotización editable y conversión automática.
-  - 📊 Ingresos y gastos diarios por categoría + gráfico donut de distribución.
-  - ⚠️ Presupuestos mensuales con alertas visuales y sonoras (80% aviso / 100% excedido).
-  - 🎯 Metas de ahorro con barra de progreso, aportes rápidos y celebración al completar.
-  - 🔄 Gastos fijos / suscripciones recurrentes con pago mensual en 1 clic.
-  - 💳 Seguimiento de compras en cuotas y resumen de tarjetas de crédito.
-  - 📱 PWA móvil estilo widget + 💻 Command Center PC de 3 columnas + Backup JSON.
-
-### 3. [`ModuloCerebro`](./ModuloCerebro)
-- **Propósito:** Bandeja de Brain Dump, Matriz de Acción en 4 columnas, Notas/Links y monitor de Granja de Impresoras 3D.
-- **Características:**
-  - 📋 Columnas **Urgente / Planificar / Delegar / Recordatorio** filtrables por `#Send`, `#3D`, `#Facu`, `#Proyectos`, `#Salud`, `#Personal`.
-  - 🧠 Brain Dump libre con clasificador automático de líneas `.` / `-` / `x.` y subtareas indentadas.
-  - 🖨️ Monitor de tus 4 impresoras 3D (`Hi`, `Messi`, `WD`, `AK2N`) + cola de pedidos por cliente con asignación rápida a impresoras libres.
-  - 📌 Notas permanentes fijables + 📱 PWA móvil + 💻 Command Center PC + Backup JSON.
+Desde la raíz del proyecto corre el **Lobby Unificado (`Jarvis OS`)** que agrupa los 3 módulos en una sola aplicación con telemetría en vivo, navegación instantánea y **Backup Maestro Total JSON**. Además, cada subcarpeta sigue funcionando como módulo independiente.
 
 ---
 
-## 🚀 Cómo Deployar los Módulos en Vercel
+## 📂 Módulos Integrados
 
-Cada módulo se despliega como un proyecto independiente en **[Vercel](https://vercel.com)** desde este mismo repositorio `ModulosJarvis`:
+### 🏠 Lobby Unificado (`src/` — Raíz del repo)
+- **Pantalla de Inicio en Vivo:** Muestra de un vistazo tu racha y avance diario, balance mensual ARS/USD y estado de tus impresoras 3D y tarjetas urgentes.
+- **Dock Superior Unificado:** Saltá en 1 clic entre **Lobby**, **Rutina & Diario**, **Finanzas** y **Cerebro & 3D**.
+- **Backup Total JSON:** Exportá e importá en un único archivo los datos completos de los 3 módulos para sincronizar PC y celular.
+- **PWA Única (`Jarvis OS`):** Una sola instalación en tu celular para todo Jarvis.
 
-1. En el panel de Vercel, haz clic en **"Add New Project"** y selecciona tu repositorio `ModulosJarvis`.
-2. En **Root Directory**, haz clic en **"Edit"** y selecciona la carpeta del módulo que quieras publicar (**`ModuloCalendario`**, **`ModuloFinanzas`** o **`ModuloCerebro`**).
-3. Deja la configuración de compilación por defecto (Vercel detectará Vite automáticamente: `npm run build` y directorio `dist`).
-4. Haz clic en **"Deploy"**.
-5. ¡Listo! Cada módulo tendrá su propia URL HTTPS segura e instalable como PWA independiente en tu celular.
+### 1. [`ModuloCalendario`](./ModuloCalendario) — Rutina & Diario v1.1
+- Barra compacta de micro-hábitos **`Rutinario`** en 1 toque (`Creatina`, `Dientes`, `10p Lectura`, `Duolingo`, `Hacer cama`, `Server Coop`).
+- Tareas **Obligatorias** (con programación por días de la semana y contadores de horas), **Pendientes puntuales** por área (`#Send`, `#3D`, `#Facu`, `#Proyectos`, `#Salud`, `#Personal`) con subtareas y **arrastre automático** de pendientes de ayer.
+- **Recompensas bloqueadas con candado** que se liberan con confeti y fanfarria al completar las obligatorias.
+- **Brain Dump diario** por fecha con conversor automático de líneas `.` / `x.` / `-`, tira semanal y **buscador global del historial**.
 
+### 2. [`ModuloFinanzas`](./ModuloFinanzas) — Control ARS / USD
+- Multimoneda **ARS + USD** con cotización editable y conversión automática.
+- Ingresos/gastos diarios por categoría + gráfico donut de distribución.
+- Presupuestos mensuales con alertas visuales y sonoras (80% / 100%).
+- Metas de ahorro gamificadas, gastos fijos recurrentes con pago en 1 clic y seguimiento de cuotas de tarjeta de crédito.
+
+### 3. [`ModuloCerebro`](./ModuloCerebro) — Dump, Tablero & Granja 3D
+- Tablero de acción en 4 columnas (**Urgente / Planificar / Delegar / Recordatorio**) filtrable por área y buscador.
+- Bandeja de **Brain Dump** con clasificador automático por área y prioridad.
+- Monitor de tus **4 impresoras 3D** (`Hi`, `Messi`, `WD`, `AK2N`) + cola de pedidos por cliente con asignación directa a impresoras libres.
+- Notas, minutas y links fijables.
+
+---
+
+## 🚀 Cómo Ejecutarlo Localmente
+
+### Suite Completa Unificada (Recomendado)
+```bash
+npm install
+npm run dev
+```
+Abre **[http://localhost:5170](http://localhost:5170)** en tu navegador.
+
+### Módulos por Separado (Opcional)
+- `ModuloCalendario`: `cd ModuloCalendario && npm run dev` → `http://localhost:5173`
+- `ModuloFinanzas`: `cd ModuloFinanzas && npm run dev` → `http://localhost:5174`
+- `ModuloCerebro`: `cd ModuloCerebro && npm run dev` → `http://localhost:5175`
+
+---
+
+## 🌐 Deploy Unificado en Vercel (1 sola app para todo)
+
+1. Subí los cambios a GitHub (`git push`).
+2. En **[Vercel](https://vercel.com)**, creá (o editá) tu proyecto apuntando al repositorio **`ModulosJarvis`**.
+3. Dejá el **Root Directory** en la **raíz (`.` / vacío)** — Vercel detecta Vite automáticamente (`npm run build` → `dist`).
+4. Hacé clic en **Deploy**.
+5. Abrí tu URL HTTPS desde el celular e instalá **Jarvis OS** como una única PWA con los 3 módulos adentro.

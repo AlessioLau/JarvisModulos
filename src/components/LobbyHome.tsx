@@ -1,0 +1,306 @@
+import React from 'react';
+import { HubTelemetry } from '../utils/unifiedStorage';
+import {
+  CalendarCheck,
+  Wallet,
+  Brain,
+  Flame,
+  Lock,
+  Unlock,
+  ArrowRight,
+  Cpu,
+  AlertTriangle,
+  Download,
+  Upload,
+  Sparkles,
+  CheckCircle2,
+  PiggyBank
+} from 'lucide-react';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
+
+export type HubModule = 'lobby' | 'calendario' | 'finanzas' | 'cerebro';
+
+interface LobbyHomeProps {
+  telemetry: HubTelemetry;
+  onSelectModule: (mod: HubModule) => void;
+  onExportMaster: () => void;
+  onImportMaster: (e: React.ChangeEvent<HTMLInputElement>) => void;
+}
+
+export const LobbyHome: React.FC<LobbyHomeProps> = ({
+  telemetry,
+  onSelectModule,
+  onExportMaster,
+  onImportMaster
+}) => {
+  const hour = new Date().getHours();
+  const greeting =
+    hour < 12 ? 'Buenos días' : hour < 20 ? 'Buenas tardes' : 'Buenas noches';
+
+  const todayFormatted = format(new Date(), "EEEE d 'de' MMMM", { locale: es });
+
+  const calPct =
+    telemetry.calendar.mandatoryTotal > 0
+      ? Math.round((telemetry.calendar.mandatoryDone / telemetry.calendar.mandatoryTotal) * 100)
+      : 0;
+
+  return (
+    <div className="w-full max-w-6xl mx-auto px-3 sm:px-6 py-5 sm:py-8 flex flex-col gap-6 animate-fadeIn">
+      {/* Hero Banner */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-900 to-cyan-950/50 border-2 border-slate-800 rounded-[2rem] p-5 sm:p-7 shadow-2xl">
+        <div className="absolute -right-12 -top-12 w-56 h-56 bg-cyan-500/15 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -left-10 -bottom-14 w-48 h-48 bg-purple-500/15 rounded-full blur-3xl pointer-events-none" />
+
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-tr from-cyan-500 via-emerald-400 to-purple-500 p-[2px] shadow-lg shrink-0">
+              <div className="w-full h-full rounded-[14px] bg-slate-950 flex items-center justify-center font-black text-2xl text-cyan-300">
+                J
+              </div>
+            </div>
+            <div>
+              <span className="text-[11px] font-black uppercase tracking-widest text-cyan-400 flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>JARVIS OS • CENTRO DE CONTROL</span>
+              </span>
+              <h1 className="text-xl sm:text-3xl font-black text-white tracking-tight mt-0.5">
+                {greeting}, señor.
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-400 font-bold capitalize mt-0.5">
+                {todayFormatted} — Todos los módulos en línea
+              </p>
+            </div>
+          </div>
+
+          {/* Quick Master Backup Bar */}
+          <div className="flex items-center gap-2 self-start sm:self-center">
+            <button
+              type="button"
+              onClick={onExportMaster}
+              className="duo-btn-cyan text-slate-950 text-xs font-black px-3.5 py-2.5 rounded-2xl flex items-center gap-1.5 active:scale-95"
+              title="Descarga UN solo JSON con Calendario + Finanzas + Cerebro"
+            >
+              <Download className="w-4 h-4 stroke-[2.5]" />
+              <span>Backup Total</span>
+            </button>
+
+            <label
+              className="px-3.5 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border-2 border-slate-700 text-slate-200 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all"
+              title="Restaura Calendario + Finanzas + Cerebro desde un Backup Total"
+            >
+              <Upload className="w-4 h-4 text-indigo-400" />
+              <span>Restaurar</span>
+              <input type="file" accept=".json" onChange={onImportMaster} className="hidden" />
+            </label>
+          </div>
+        </div>
+      </section>
+
+      {/* 3 LIVE MODULE CARDS */}
+      <section className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+        {/* MODULE 1: CALENDARIO / RUTINA */}
+        <div
+          onClick={() => onSelectModule('calendario')}
+          className="duo-card group cursor-pointer p-5 bg-gradient-to-b from-slate-900/95 to-cyan-950/25 border-cyan-500/40 hover:border-cyan-400 flex flex-col justify-between gap-4"
+        >
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <div className="w-12 h-12 rounded-2xl bg-cyan-500/20 border border-cyan-500/50 text-cyan-300 flex items-center justify-center group-hover:scale-105 transition-transform">
+                <CalendarCheck className="w-6 h-6" />
+              </div>
+
+              <div className="flex items-center gap-1 bg-amber-500/15 border border-amber-500/40 px-2.5 py-1 rounded-xl">
+                <Flame className="w-4 h-4 text-amber-400 fill-amber-400" />
+                <span className="font-mono font-black text-xs text-amber-300">
+                  {telemetry.calendar.streak}d
+                </span>
+              </div>
+            </div>
+
+            <div>
+              <h2 className="text-lg font-black text-white">Rutina & Calendario</h2>
+              <p className="text-xs text-slate-400 font-semibold mt-0.5">
+                Rutinario, obligatorias, Brain Dump diario y recompensas
+              </p>
+            </div>
+
+            {/* Live Progress */}
+            <div className="bg-slate-950/70 border border-slate-800 rounded-2xl p-3 space-y-2">
+              <div className="flex items-center justify-between text-xs font-extrabold">
+                <span className="text-slate-400">Obligatorias hoy</span>
+                <span className="font-mono text-cyan-300">
+                  {telemetry.calendar.mandatoryDone}/{telemetry.calendar.mandatoryTotal} ({calPct}%)
+                </span>
+              </div>
+              <div className="w-full bg-slate-900 rounded-full h-2.5 overflow-hidden border border-slate-800">
+                <div
+                  className={`h-full rounded-full transition-all duration-500 ${
+                    calPct === 100
+                      ? 'bg-emerald-500'
+                      : 'bg-gradient-to-r from-cyan-500 to-blue-500'
+                  }`}
+                  style={{ width: `${calPct}%` }}
+                />
+              </div>
+
+              <div className="flex items-center justify-between text-[11px] font-bold pt-1">
+                <span className="text-slate-400">
+                  Rutinario: {telemetry.calendar.microDone}/{telemetry.calendar.microTotal}
+                </span>
+                {telemetry.calendar.rewardsUnlocked ? (
+                  <span className="text-emerald-400 flex items-center gap-1">
+                    <Unlock className="w-3 h-3" /> Recompensas OK
+                  </span>
+                ) : (
+                  <span className="text-amber-400 flex items-center gap-1">
+                    <Lock className="w-3 h-3" /> Bloqueadas
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="w-full duo-btn-cyan text-slate-950 font-black py-2.5 rounded-2xl text-xs flex items-center justify-center gap-1.5"
+          >
+            <span>Abrir Rutina</span>
+            <ArrowRight className="w-4 h-4 stroke-[3]" />
+          </button>
+        </div>
+
+        {/* MODULE 2: FINANZAS */}
+        <div
+          onClick={() => onSelectModule('finanzas')}
+          className="duo-card group cursor-pointer p-5 bg-gradient-to-b from-slate-900/95 to-emerald-950/25 border-emerald-500/40 hover:border-emerald-400 flex flex-col justify-between gap-4"
+        >
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 flex items-center justify-center group-hover:scale-105 transition-transform">
+                <Wallet className="w-6 h-6" />
+              </div>
+
+              <span className="text-[11px] font-mono font-black px-2.5 py-1 rounded-xl bg-emerald-950/80 text-emerald-300 border border-emerald-700/60">
+                1 USD = ${telemetry.finance.exchangeRate}
+              </span>
+            </div>
+
+            <div>
+              <h2 className="text-lg font-black text-white">Finanzas ARS / USD</h2>
+              <p className="text-xs text-slate-400 font-semibold mt-0.5">
+                Ingresos, gastos, presupuestos, metas, fijos y cuotas
+              </p>
+            </div>
+
+            <div className="bg-slate-950/70 border border-slate-800 rounded-2xl p-3 space-y-2">
+              <div>
+                <span className="text-[10px] font-black uppercase text-slate-400 block">
+                  Balance del Mes ({telemetry.finance.displayCurrency})
+                </span>
+                <span
+                  className={`text-xl font-black font-mono ${
+                    telemetry.finance.balanceNegative ? 'text-rose-400' : 'text-white'
+                  }`}
+                >
+                  {telemetry.finance.balanceFormatted}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between text-[11px] font-bold pt-1 border-t border-slate-800/80">
+                <span className="text-cyan-300 flex items-center gap-1">
+                  <PiggyBank className="w-3.5 h-3.5" /> Metas: {telemetry.finance.savingsFormatted}
+                </span>
+
+                {telemetry.finance.exceededBudgets > 0 ? (
+                  <span className="text-rose-400 flex items-center gap-1">
+                    <AlertTriangle className="w-3 h-3" /> {telemetry.finance.exceededBudgets} tope
+                    excedido
+                  </span>
+                ) : (
+                  <span className="text-slate-400">
+                    {telemetry.finance.pendingBills} fijos pend.
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="w-full duo-btn-emerald text-slate-950 font-black py-2.5 rounded-2xl text-xs flex items-center justify-center gap-1.5"
+          >
+            <span>Abrir Finanzas</span>
+            <ArrowRight className="w-4 h-4 stroke-[3]" />
+          </button>
+        </div>
+
+        {/* MODULE 3: CEREBRO & GRANJA 3D */}
+        <div
+          onClick={() => onSelectModule('cerebro')}
+          className="duo-card group cursor-pointer p-5 bg-gradient-to-b from-slate-900/95 to-purple-950/25 border-purple-500/40 hover:border-purple-400 flex flex-col justify-between gap-4"
+        >
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <div className="w-12 h-12 rounded-2xl bg-purple-500/20 border border-purple-500/50 text-purple-300 flex items-center justify-center group-hover:scale-105 transition-transform">
+                <Brain className="w-6 h-6" />
+              </div>
+
+              {telemetry.brain.urgentCount > 0 && (
+                <span className="text-[11px] font-mono font-black px-2.5 py-1 rounded-xl bg-rose-950/80 text-rose-300 border border-rose-700/60">
+                  🔥 {telemetry.brain.urgentCount} urgentes
+                </span>
+              )}
+            </div>
+
+            <div>
+              <h2 className="text-lg font-black text-white">Cerebro & Granja 3D</h2>
+              <p className="text-xs text-slate-400 font-semibold mt-0.5">
+                Brain Dump, Matriz de Acción, Notas y tus 4 impresoras 3D
+              </p>
+            </div>
+
+            <div className="bg-slate-950/70 border border-slate-800 rounded-2xl p-3 space-y-2">
+              <div className="flex items-center justify-between text-xs font-extrabold">
+                <span className="text-slate-400 flex items-center gap-1">
+                  <Cpu className="w-3.5 h-3.5 text-orange-400" /> Impresoras activas
+                </span>
+                <span className="font-mono text-emerald-300">
+                  {telemetry.brain.printersPrinting}/{telemetry.brain.printersTotal} imprimiendo
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between text-[11px] font-bold pt-1 border-t border-slate-800/80">
+                <span className="text-slate-300">
+                  {telemetry.brain.totalOpenCards} tarjetas • {telemetry.brain.activeOrders3D}{' '}
+                  pedidos 3D
+                </span>
+                {telemetry.brain.printersMaintenance > 0 && (
+                  <span className="text-rose-400">
+                    🔧 {telemetry.brain.printersMaintenance} mant.
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="w-full duo-btn-purple text-white font-black py-2.5 rounded-2xl text-xs flex items-center justify-center gap-1.5"
+          >
+            <span>Abrir Cerebro & 3D</span>
+            <ArrowRight className="w-4 h-4 stroke-[3]" />
+          </button>
+        </div>
+      </section>
+
+      {/* Footer note */}
+      <footer className="text-center text-xs text-slate-500 font-bold flex items-center justify-center gap-1.5 pt-2">
+        <CheckCircle2 className="w-4 h-4 text-cyan-500" />
+        <span>
+          Jarvis OS Unificado • Todos los módulos comparten el mismo navegador y el Backup Total JSON
+        </span>
+      </footer>
+    </div>
+  );
+};
