@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { HubTelemetry } from '../utils/unifiedStorage';
+import { DailyMood, MOOD_OPTIONS } from '../utils/hubExtrasStorage';
 import {
   CalendarCheck,
   Wallet,
@@ -16,32 +17,55 @@ import {
   CheckCircle2,
   PiggyBank,
   Zap,
-  Link2
+  Link2,
+  Utensils,
+  ShoppingCart,
+  Timer,
+  GraduationCap,
+  ChevronDown,
+  ChevronUp,
+  Pencil,
+  Check
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 
-export type HubModule = 'lobby' | 'dump' | 'calendario' | 'finanzas' | 'cerebro';
+export type HubModule = 'lobby' | 'dump' | 'calendario' | 'finanzas' | 'cerebro' | 'salud';
 
 interface LobbyHomeProps {
   telemetry: HubTelemetry;
+  manifesto: string;
+  todayMood?: DailyMood;
+  onUpdateManifesto: (next: string) => void;
+  onSelectMood: (mood: DailyMood) => void;
   onSelectModule: (mod: HubModule) => void;
   onQuickDump: (text: string) => void;
   onOpenExplorer: () => void;
+  onOpenFocusTimer: () => void;
+  onOpenFacu: () => void;
   onExportMaster: () => void;
   onImportMaster: (e: React.ChangeEvent<HTMLInputElement>) => void;
 }
 
 export const LobbyHome: React.FC<LobbyHomeProps> = ({
   telemetry,
+  manifesto,
+  todayMood,
+  onUpdateManifesto,
+  onSelectMood,
   onSelectModule,
   onQuickDump,
   onOpenExplorer,
+  onOpenFocusTimer,
+  onOpenFacu,
   onExportMaster,
   onImportMaster
 }) => {
   const [quickText, setQuickText] = useState('');
   const [savedPing, setSavedPing] = useState(false);
+  const [manifestoOpen, setManifestoOpen] = useState(true);
+  const [editingManifesto, setEditingManifesto] = useState(false);
+  const [manifestoDraft, setManifestoDraft] = useState(manifesto);
 
   const hour = new Date().getHours();
   const greeting =
@@ -115,6 +139,146 @@ export const LobbyHome: React.FC<LobbyHomeProps> = ({
         </div>
       </section>
 
+      {/* MANIFIESTO MATUTINO + PULSO DE ÁNIMO + ACCESOS RÁPIDOS (FOCO / FACU) */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        {/* Manifiesto + Ánimo */}
+        <div className="lg:col-span-8 bg-slate-900/85 border border-slate-800 rounded-3xl p-4 flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setManifestoOpen((v) => !v)}
+              className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-amber-300"
+            >
+              <span>🌅 Manifiesto del Día</span>
+              {manifestoOpen ? (
+                <ChevronUp className="w-3.5 h-3.5 text-slate-400" />
+              ) : (
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+              )}
+            </button>
+
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-[10px] font-black uppercase text-slate-500 mr-1">
+                ¿Cómo arrancás hoy?
+              </span>
+              {MOOD_OPTIONS.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => onSelectMood(m.id)}
+                  className={`px-2 py-0.5 rounded-xl text-[11px] font-black border transition-all ${
+                    todayMood === m.id
+                      ? m.activeClass
+                      : 'bg-slate-950/70 border-slate-800 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {m.emoji} {m.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {manifestoOpen && (
+            <div className="relative">
+              {editingManifesto ? (
+                <div className="flex flex-col gap-2">
+                  <textarea
+                    value={manifestoDraft}
+                    onChange={(e) => setManifestoDraft(e.target.value)}
+                    rows={3}
+                    className="w-full bg-slate-950 border-2 border-amber-400/60 rounded-2xl p-3 text-xs text-slate-100 font-semibold outline-none leading-relaxed"
+                  />
+                  <div className="flex items-center gap-2 justify-end">
+                    <button
+                      type="button"
+                      onClick={() => setEditingManifesto(false)}
+                      className="px-3 py-1 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onUpdateManifesto(manifestoDraft.trim() || manifesto);
+                        setEditingManifesto(false);
+                      }}
+                      className="px-3 py-1 rounded-xl bg-amber-500 text-slate-950 text-xs font-black flex items-center gap-1"
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      <span>Guardar</span>
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-start justify-between gap-3 bg-slate-950/60 border border-slate-800/80 rounded-2xl p-3">
+                  <p className="text-xs sm:text-[13px] text-slate-300 font-medium italic leading-relaxed">
+                    “{manifesto}”
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setManifestoDraft(manifesto);
+                      setEditingManifesto(true);
+                    }}
+                    className="p-1.5 rounded-lg text-slate-500 hover:text-amber-300 hover:bg-slate-800 shrink-0"
+                    title="Editar tu manifiesto"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Quick Tools: Focus Timer + Facu */}
+        <div className="lg:col-span-4 grid grid-cols-2 lg:grid-cols-1 gap-3">
+          <button
+            type="button"
+            onClick={onOpenFocusTimer}
+            className="duo-card p-3.5 bg-gradient-to-r from-slate-900 to-indigo-950/50 border-indigo-500/40 hover:border-indigo-400 flex items-center justify-between gap-2 text-left"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-indigo-500/20 border border-indigo-500/50 text-indigo-300 flex items-center justify-center shrink-0">
+                <Timer className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <span className="text-xs font-black text-white block truncate">
+                  Foco + Lavadora 🌀
+                </span>
+                <span className="text-[10px] font-bold text-indigo-300">
+                  Hoy: {(telemetry.extras.focusMinutesToday / 60).toFixed(1)} hs
+                </span>
+              </div>
+            </div>
+            <ArrowRight className="w-4 h-4 text-indigo-400 shrink-0" />
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenFacu}
+            className="duo-card p-3.5 bg-gradient-to-r from-slate-900 to-violet-950/50 border-violet-500/40 hover:border-violet-400 flex items-center justify-between gap-2 text-left"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-violet-500/20 border border-violet-500/50 text-violet-300 flex items-center justify-center shrink-0">
+                <GraduationCap className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <span className="text-xs font-black text-white block truncate">
+                  Facu Tracker ({telemetry.extras.subjectsCount})
+                </span>
+                <span className="text-[10px] font-bold text-violet-300 truncate block">
+                  {telemetry.extras.nextExamText
+                    ? `Próx: ${telemetry.extras.nextExamText}`
+                    : 'Ver clases y finales'}
+                </span>
+              </div>
+            </div>
+            <ArrowRight className="w-4 h-4 text-violet-400 shrink-0" />
+          </button>
+        </div>
+      </section>
+
       {/* QUICK DUMP CAPTURE BAR + KNOWLEDGE GRAPH SUMMARY */}
       <section className="bg-slate-900/90 border-2 border-cyan-500/35 rounded-3xl p-4 shadow-xl flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -166,8 +330,8 @@ export const LobbyHome: React.FC<LobbyHomeProps> = ({
         </form>
       </section>
 
-      {/* 3 LIVE MODULE CARDS */}
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+      {/* 4 LIVE MODULE CARDS */}
+      <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
         {/* MODULE 1: CALENDARIO / RUTINA */}
         <div
           onClick={() => onSelectModule('calendario')}
@@ -357,6 +521,64 @@ export const LobbyHome: React.FC<LobbyHomeProps> = ({
             className="w-full duo-btn-purple text-white font-black py-2.5 rounded-2xl text-xs flex items-center justify-center gap-1.5"
           >
             <span>Abrir Cerebro & 3D</span>
+            <ArrowRight className="w-4 h-4 stroke-[3]" />
+          </button>
+        </div>
+
+        {/* MODULE 4: SALUD & COMIDAS */}
+        <div
+          onClick={() => onSelectModule('salud')}
+          className="duo-card group cursor-pointer p-5 bg-gradient-to-b from-slate-900/95 to-teal-950/25 border-teal-500/40 hover:border-teal-400 flex flex-col justify-between gap-4"
+        >
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <div className="w-12 h-12 rounded-2xl bg-teal-500/20 border border-teal-500/50 text-teal-300 flex items-center justify-center group-hover:scale-105 transition-transform">
+                <Utensils className="w-6 h-6" />
+              </div>
+
+              {telemetry.health.lowDoseAlerts > 0 ? (
+                <span className="text-[11px] font-mono font-black px-2.5 py-1 rounded-xl bg-rose-950/80 text-rose-300 border border-rose-700/60">
+                  💉 Alerta dosis
+                </span>
+              ) : (
+                <span className="text-[11px] font-mono font-black px-2.5 py-1 rounded-xl bg-teal-950/80 text-teal-300 border border-teal-700/60 flex items-center gap-1">
+                  <ShoppingCart className="w-3 h-3" /> {telemetry.health.pendingShopping}
+                </span>
+              )}
+            </div>
+
+            <div>
+              <h2 className="text-lg font-black text-white">Salud & Comidas</h2>
+              <p className="text-xs text-slate-400 font-semibold mt-0.5">
+                Almanaque de comidas, compras, vacuna y turnos médicos
+              </p>
+            </div>
+
+            <div className="bg-slate-950/70 border border-slate-800 rounded-2xl p-3 space-y-1.5">
+              <div className="text-[11px] font-bold text-slate-300 truncate">
+                <span className="text-teal-400 font-black">🍽️ Alm:</span>{' '}
+                {telemetry.health.todayLunch}
+              </div>
+              <div className="text-[11px] font-bold text-slate-300 truncate">
+                <span className="text-indigo-400 font-black">🌙 Cena:</span>{' '}
+                {telemetry.health.todayDinner}
+              </div>
+              <div className="flex items-center justify-between text-[11px] font-bold pt-1 border-t border-slate-800/80">
+                <span className="text-slate-400">
+                  {telemetry.health.pendingShopping} en compras
+                </span>
+                <span className="text-teal-300">
+                  {telemetry.health.pendingAppointments} turnos
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="w-full bg-teal-500 hover:bg-teal-400 text-slate-950 font-black py-2.5 rounded-2xl text-xs flex items-center justify-center gap-1.5 shadow-[0_4px_0_0_#0f766e] active:translate-y-0.5 transition-all"
+          >
+            <span>Abrir Salud & Comidas</span>
             <ArrowRight className="w-4 h-4 stroke-[3]" />
           </button>
         </div>

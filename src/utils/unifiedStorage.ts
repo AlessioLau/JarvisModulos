@@ -10,8 +10,15 @@ import {
 import { loadFinanceState, getCurrentMonthKey } from '../../ModuloFinanzas/src/utils/storage';
 import { convertAmount, formatMoney } from '../../ModuloFinanzas/src/utils/currency';
 import { loadBrainState } from '../../ModuloCerebro/src/utils/storage';
+import { HEALTH_STORAGE_KEY, loadHealthState } from '../../ModuloSalud/src/storage';
+import { DayOfWeekKey } from '../../ModuloSalud/src/types';
 import { KNOWLEDGE_STORAGE_KEY, loadKnowledgeState } from '../knowledge/engine';
-import { format } from 'date-fns';
+import {
+  HUB_EXTRAS_STORAGE_KEY,
+  getTodayFocusTotals,
+  loadHubExtras
+} from './hubExtrasStorage';
+import { differenceInCalendarDays, format, parseISO } from 'date-fns';
 
 export interface HubTelemetry {
   calendar: {
@@ -45,6 +52,18 @@ export interface HubTelemetry {
     blocksCount: number;
     topicsCount: number;
     linksCount: number;
+  };
+  health: {
+    todayLunch: string;
+    todayDinner: string;
+    pendingShopping: number;
+    lowDoseAlerts: number;
+    pendingAppointments: number;
+  };
+  extras: {
+    focusMinutesToday: number;
+    subjectsCount: number;
+    nextExamText: string | null;
   };
 }
 
@@ -118,6 +137,38 @@ export const readHubTelemetry = (): HubTelemetry => {
   // 4. Knowledge Graph telemetry
   const knowledge = loadKnowledgeState();
 
+  // 5. Health & Meals telemetry
+  const health = loadHealthState();
+  const dayMap: DayOfWeekKey[] = ['dom', 'lun', 'mar', 'mie', 'jue', 'vie', 'sab'];
+  const todayDayKey = dayMap[new Date().getDay()];
+  const todayMeals = health.meals[todayDayKey];
+  const pendingShopping = health.shoppingList.filter((i) => !i.checked).length;
+  const lowDoseAlerts = health.medications.filter(
+    (m) => m.dosesRemaining <= m.alertThreshold
+  ).length;
+  const pendingAppointments = health.appointments.filter((a) => !a.completed).length;
+
+  // 6. Focus & Facu telemetry
+  const extras = loadHubExtras();
+  const focusTotals = getTodayFocusTotals(extras.focusSessions);
+  const focusMinutesToday = Object.values(focusTotals).reduce((a, b) => a + b, 0);
+
+  const todayDate = new Date();
+  let nextExamText: string | null = null;
+  let minDays = Number.POSITIVE_INFINITY;
+  for (const sub of extras.facuSubjects) {
+    if (sub.status === 'aprobada' || !sub.nextExamDate) continue;
+    try {
+      const diff = differenceInCalendarDays(parseISO(sub.nextExamDate), todayDate);
+      if (diff >= 0 && diff < minDays) {
+        minDays = diff;
+        nextExamText = `${sub.code}: ${diff === 0 ? 'HOY' : `en ${diff}d`}`;
+      }
+    } catch {
+      // ignore invalid date
+    }
+  }
+
   return {
     calendar: {
       streak: streakStats.currentStreak,
@@ -150,6 +201,18 @@ export const readHubTelemetry = (): HubTelemetry => {
       blocksCount: knowledge.blocks.length,
       topicsCount: knowledge.topics.length,
       linksCount: knowledge.links.length
+    },
+    health: {
+      todayLunch: todayMeals?.almuerzo || 'Sin definir',
+      todayDinner: todayMeals?.cena || 'Sin definir',
+      pendingShopping,
+      lowDoseAlerts,
+      pendingAppointments
+    },
+    extras: {
+      focusMinutesToday,
+      subjectsCount: extras.facuSubjects.length,
+      nextExamText
     }
   };
 };
@@ -161,7 +224,9 @@ const ALL_JARVIS_KEYS = [
   'jarvis_micro_habits_v1',
   'jarvis_finanzas_state_v1',
   'jarvis_cerebro_state_v1',
-  KNOWLEDGE_STORAGE_KEY
+  KNOWLEDGE_STORAGE_KEY,
+  HEALTH_STORAGE_KEY,
+  HUB_EXTRAS_STORAGE_KEY
 ];
 
 export const exportMasterJarvisBackup = () => {

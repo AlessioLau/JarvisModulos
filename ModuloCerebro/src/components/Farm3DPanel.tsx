@@ -1,5 +1,5 @@
-import React from 'react';
-import { Order3D, Order3DStage, Printer3D, PrinterStatus } from '../types';
+import React, { useState } from 'react';
+import { FilamentStockItem, Order3D, Order3DStage, Printer3D, PrinterStatus } from '../types';
 import { ORDER_3D_STAGES } from '../utils/storage';
 import {
   Cpu,
@@ -11,14 +11,19 @@ import {
   Play,
   PauseCircle,
   Package,
-  Send
+  Send,
+  Calculator,
+  Disc3
 } from 'lucide-react';
 import { sound } from '../utils/sound';
 import { triggerOrderCompleteConfetti } from '../utils/confetti';
+import { Calculator3D } from './Calculator3D';
+import { FilamentStockPanel } from './FilamentStockPanel';
 
 interface Farm3DPanelProps {
   printers: Printer3D[];
   orders: Order3D[];
+  filamentStock: FilamentStockItem[];
   onEditPrinter: (printer: Printer3D) => void;
   onCyclePrinterStatus: (printerId: string, nextStatus: PrinterStatus) => void;
   onAddOrder: () => void;
@@ -27,11 +32,13 @@ interface Farm3DPanelProps {
   onUpdateOrderQty: (orderId: string, delta: number) => void;
   onUpdateOrderStage: (orderId: string, stage: Order3DStage) => void;
   onAssignOrderToPrinter: (order: Order3D, printerId: string) => void;
+  onUpdateFilamentStock: (nextStock: FilamentStockItem[]) => void;
 }
 
 export const Farm3DPanel: React.FC<Farm3DPanelProps> = ({
   printers,
   orders,
+  filamentStock,
   onEditPrinter,
   onCyclePrinterStatus,
   onAddOrder,
@@ -39,13 +46,86 @@ export const Farm3DPanel: React.FC<Farm3DPanelProps> = ({
   onDeleteOrder,
   onUpdateOrderQty,
   onUpdateOrderStage,
-  onAssignOrderToPrinter
+  onAssignOrderToPrinter,
+  onUpdateFilamentStock
 }) => {
+  const [subTab, setSubTab] = useState<'machines' | 'calculator' | 'stock'>('machines');
   const printingCount = printers.filter((p) => p.status === 'printing').length;
   const idlePrinters = printers.filter((p) => p.status === 'idle');
+  const lowStockCount = filamentStock.filter((f) => f.gramsRemaining <= f.lowThreshold).length;
 
   return (
     <div className="flex flex-col gap-5">
+      {/* Sub-tabs switcher */}
+      <div className="flex items-center gap-1.5 bg-slate-900/90 p-1.5 rounded-2xl border-2 border-slate-800 w-fit flex-wrap">
+        <button
+          type="button"
+          onClick={() => {
+            sound.playClick();
+            setSubTab('machines');
+          }}
+          className={`px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all ${
+            subTab === 'machines'
+              ? 'bg-orange-500 text-slate-950 shadow-duo-orange'
+              : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          <Cpu className="w-3.5 h-3.5" />
+          <span>Máquinas & Pedidos</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            sound.playClick();
+            setSubTab('calculator');
+          }}
+          className={`px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all ${
+            subTab === 'calculator'
+              ? 'bg-orange-500 text-slate-950 shadow-duo-orange'
+              : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          <Calculator className="w-3.5 h-3.5" />
+          <span>Calculadora Costos</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            sound.playClick();
+            setSubTab('stock');
+          }}
+          className={`px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all ${
+            subTab === 'stock'
+              ? 'bg-orange-500 text-slate-950 shadow-duo-orange'
+              : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          <Disc3 className="w-3.5 h-3.5" />
+          <span>Stock Filamentos</span>
+          {lowStockCount > 0 && (
+            <span
+              className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full ${
+                subTab === 'stock'
+                  ? 'bg-black/25 text-slate-950'
+                  : 'bg-amber-500/20 text-amber-300 border border-amber-500/50'
+              }`}
+            >
+              {lowStockCount}
+            </span>
+          )}
+        </button>
+      </div>
+
+      {subTab === 'calculator' && <Calculator3D />}
+
+      {subTab === 'stock' && (
+        <FilamentStockPanel stock={filamentStock} onUpdateStock={onUpdateFilamentStock} />
+      )}
+
+      {subTab === 'machines' && (
+        <>
       {/* 1. PRINTERS GRID */}
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -407,6 +487,8 @@ export const Farm3DPanel: React.FC<Farm3DPanelProps> = ({
           </div>
         )}
       </section>
+        </>
+      )}
     </div>
   );
 };

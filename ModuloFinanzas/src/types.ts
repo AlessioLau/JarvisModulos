@@ -83,6 +83,26 @@ export interface InstallmentPlan {
   paidMonths: string[]; // ['2026-12'] to track payment in a specific month
 }
 
+export interface DebtItem {
+  id: string;
+  person: string;
+  description: string;
+  amount: number;
+  currency: Currency;
+  direction: 'owed_to_me' | 'i_owe';
+  settled: boolean;
+  date: string;
+}
+
+export interface CreditLoan {
+  id: string;
+  provider: string; // e.g. Ualá, Mercado Pago
+  totalAmount: number;
+  paidAmount: number;
+  currency: Currency;
+  note?: string;
+}
+
 export interface FinanceState {
   exchangeRate: number; // ARS per 1 USD (e.g. 1200)
   displayCurrency: Currency;
@@ -91,6 +111,8 @@ export interface FinanceState {
   goals: SavingsGoal[];
   subscriptions: RecurringExpense[];
   installments: InstallmentPlan[];
+  debts?: DebtItem[];
+  credits?: CreditLoan[];
 }
 
 export type ViewMode = 'mobile' | 'desktop';

@@ -1,4 +1,4 @@
-import { BoardColumnId, BrainArea, BrainState, Order3DStage } from '../types';
+import { BoardColumnId, BrainArea, BrainState, FilamentStockItem, Order3DStage } from '../types';
 import { format } from 'date-fns';
 
 const STORAGE_KEY = 'jarvis_cerebro_state_v1';
@@ -271,9 +271,92 @@ export const createInitialBrainState = (): BrainState => {
         pinned: false,
         updatedAt: todayStr
       }
-    ]
+    ],
+    filamentStock: createDefaultFilamentStock()
   };
 };
+
+export const createDefaultFilamentStock = (): FilamentStockItem[] => [
+  {
+    id: 'fil-negro',
+    name: 'PLA Negro',
+    colorHex: '#1e293b',
+    material: 'PLA',
+    gramsRemaining: 650,
+    maxCapacity: 1000,
+    spoolPriceArs: 22000,
+    lowThreshold: 250,
+    unit: 'g'
+  },
+  {
+    id: 'fil-blanco',
+    name: 'PLA Blanco',
+    colorHex: '#f8fafc',
+    material: 'PLA',
+    gramsRemaining: 420,
+    maxCapacity: 1000,
+    spoolPriceArs: 22000,
+    lowThreshold: 250,
+    unit: 'g'
+  },
+  {
+    id: 'fil-dorado',
+    name: 'PLA Dorado Silk',
+    colorHex: '#eab308',
+    material: 'PLA Silk',
+    gramsRemaining: 180,
+    maxCapacity: 1000,
+    spoolPriceArs: 26000,
+    lowThreshold: 250,
+    unit: 'g'
+  },
+  {
+    id: 'fil-celeste',
+    name: 'PLA Celeste',
+    colorHex: '#38bdf8',
+    material: 'PLA',
+    gramsRemaining: 800,
+    maxCapacity: 1000,
+    spoolPriceArs: 22000,
+    lowThreshold: 250,
+    unit: 'g'
+  },
+  {
+    id: 'fil-gris',
+    name: 'PLA Gris',
+    colorHex: '#94a3b8',
+    material: 'PLA',
+    gramsRemaining: 550,
+    maxCapacity: 1000,
+    spoolPriceArs: 22000,
+    lowThreshold: 250,
+    unit: 'g'
+  },
+  {
+    id: 'acc-boquilla-hi',
+    name: 'Boquillas Creality Hi 0.4mm',
+    colorHex: '#fb923c',
+    material: 'Repuesto',
+    gramsRemaining: 1,
+    maxCapacity: 4,
+    spoolPriceArs: 9000,
+    lowThreshold: 1,
+    isAccessory: true,
+    unit: 'u'
+  },
+  {
+    id: 'acc-reloj',
+    name: 'Máquinas de reloj (c/ agujas)',
+    colorHex: '#a855f7',
+    material: 'Accesorio',
+    gramsRemaining: 2,
+    maxCapacity: 10,
+    spoolPriceArs: 3500,
+    lowThreshold: 2,
+    isAccessory: true,
+    unit: 'u'
+  }
+];
 
 export const loadBrainState = (): BrainState => {
   try {
@@ -289,7 +372,10 @@ export const loadBrainState = (): BrainState => {
       cards: Array.isArray(parsed.cards) ? parsed.cards : [],
       printers: Array.isArray(parsed.printers) ? parsed.printers : createInitialBrainState().printers,
       orders3d: Array.isArray(parsed.orders3d) ? parsed.orders3d : [],
-      notes: Array.isArray(parsed.notes) ? parsed.notes : []
+      notes: Array.isArray(parsed.notes) ? parsed.notes : [],
+      filamentStock: Array.isArray(parsed.filamentStock)
+        ? parsed.filamentStock
+        : createDefaultFilamentStock()
     };
   } catch (e) {
     console.error('Error loading brain state', e);
@@ -302,5 +388,53 @@ export const saveBrainState = (state: BrainState) => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch (e) {
     console.error('Error saving brain state', e);
+  }
+};
+
+/**
+ * Standalone-safe helper to push a 3D filament/part directly into ModuloSalud's Shopping List
+ */
+export const push3DItemToSaludShoppingList = (
+  name: string,
+  quantity: string,
+  estimatedArs?: number
+): boolean => {
+  try {
+    const key = 'jarvis_salud_state_v1';
+    const raw = localStorage.getItem(key);
+    const parsed = raw ? JSON.parse(raw) : {};
+    const list: Array<{
+      id: string;
+      name: string;
+      quantity?: string;
+      category: string;
+      checked: boolean;
+      estimatedArs?: number;
+    }> = Array.isArray(parsed.shoppingList) ? parsed.shoppingList : [];
+
+    const exists = list.some(
+      (i) => !i.checked && i.name.trim().toLowerCase() === name.trim().toLowerCase()
+    );
+    if (exists) return false;
+
+    const updated = {
+      ...parsed,
+      shoppingList: [
+        {
+          id: `sh-3d-${Date.now()}`,
+          name: name.trim(),
+          quantity,
+          category: 'insumos_3d',
+          checked: false,
+          estimatedArs
+        },
+        ...list
+      ]
+    };
+    localStorage.setItem(key, JSON.stringify(updated));
+    return true;
+  } catch (e) {
+    console.error('Error pushing 3D item to shopping list', e);
+    return false;
   }
 };

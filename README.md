@@ -2,36 +2,45 @@
 
 Ecosistema modular de productividad personal con estética **Jarvis + Duolingo**, soporte **PWA instalable en celular** e interfaz dedicada **Command Center para PC**.
 
-Desde la raíz del proyecto corre el **Lobby Unificado (`Jarvis OS`)** que agrupa los 3 módulos en una sola aplicación con telemetría en vivo, navegación instantánea y **Backup Maestro Total JSON**. Además, cada subcarpeta sigue funcionando como módulo independiente.
+Desde la raíz del proyecto corre el **Lobby Unificado (`Jarvis OS`)** que agrupa los **4 módulos** + el **Dump por Bloques / Bloc Libre** + **Timer de Foco con Ruido de Lavadora** + **Facu Tracker** en una sola aplicación con telemetría en vivo, navegación instantánea y **Backup Maestro Total JSON**.
 
 ---
 
 ## 📂 Módulos Integrados
 
-### 🏠 Lobby Unificado + ⚡ Dump por Bloques & Backlinks (`src/` — Raíz del repo)
-- **Pantalla de Inicio en Vivo:** Muestra de un vistazo tu racha y avance diario, balance mensual ARS/USD, estado de tus impresoras 3D y barra de **Captura Rápida al Dump**.
-- **⚡ Dump por Bloques (`DumpBlock` + `JarvisTopic` + `EntityLink`):** Cada `Enter` crea un registro atómico con fecha/hora (`Shift+Enter` salto interno, `Tab` sub-bloque anidado, modo pegado multilínea). Detecta automáticamente tus temas/entidades (`#Hi`, `@Lobsan`, `#Sendbox`, `#AM1`, etc.) con autocompletado `#`/`@` y permite convertir cualquier línea en **Tarea**, **Gasto** (auto-detecta montos como `20k` o `15 usd`), **Tarjeta** o **Nota** dejando el vínculo vivo.
-- **🔗 Drawer Global de Backlinks (`Conexiones`):** Desde cualquier módulo podés abrir un tema, tarea, gasto, pedido 3D o bloque del Dump y ver **todos los lugares donde se lo mencionó** más su impacto financiero acumulado.
-- **Backup Total JSON:** Exportá e importá en un único archivo los datos completos de todos los módulos + el grafo de Dump/Backlinks.
-- **PWA Única (`Jarvis OS`):** Una sola instalación en tu celular para todo Jarvis.
+### 🏠 Lobby Unificado, ⚡ Dump & Herramientas Globales (`src/` — Raíz del repo)
+- **Pantalla de Inicio en Vivo:** Muestra tu **Manifiesto Matutino** editable, pulso de **Estado de Ánimo** diario, accesos rápidos a **Foco + Lavadora** y **Facu Tracker**, barra de **Captura Rápida al Dump** y tarjetas en vivo de los 4 módulos.
+- **⚡ Dump por Bloques + 📝 Modo Bloc Libre (`DumpBlock` + `JarvisTopic` + `EntityLink`):**
+  - Alterná entre **Bloques** (cada `Enter` crea un registro atómico, `Tab` anida, autocompletado `#`/`@` y conversión en 1 clic a Tarea, Gasto, Tarjeta o Nota) y **Modo Bloc Libre** (editor tipo Bloc de notas de corrido con indentado con `Tab`, detección de temas en vivo y guardado `Ctrl+S` que sincroniza manteniendo tus vínculos).
+- **🔗 Drawer Global de Backlinks (`Conexiones`):** Abrí cualquier tema, tarea, gasto, pedido 3D o bloque del Dump y mirá **todos los lugares donde se lo mencionó** más su impacto financiero acumulado.
+- **⏱️ Timer de Foco + Ruido de Lavadora (`FocusTimerWidget`):** Cronómetro o bloques fijos (25/50/60/90 min) por categoría (`Estudio`, `Laburo`, `Proyectos`, `3D`, `Chill`) que acredita horas de estudio automáticamente en `ModuloCalendario`, más generador **100% offline con Web Audio API** de ruido blanco tipo **🌀 Lavadora** y **🌧️ Lluvia**.
+- **🎓 Facu Tracker (`FacuModal`):** Seguimiento de materias (`ACO`, `BDD`, `AM1`, `AM2`, `F2`), conteo regresivo en días hasta parciales/finales y progreso de clases vistas.
+- **Backup Total JSON:** Exportá e importá en un único archivo los datos completos de todos los módulos, el grafo del Dump, Salud, Foco y Facu.
 
 ### 1. [`ModuloCalendario`](./ModuloCalendario) — Rutina & Diario v1.1
 - Barra compacta de micro-hábitos **`Rutinario`** en 1 toque (`Creatina`, `Dientes`, `10p Lectura`, `Duolingo`, `Hacer cama`, `Server Coop`).
-- Tareas **Obligatorias** (con programación por días de la semana y contadores de horas), **Pendientes puntuales** por área (`#Send`, `#3D`, `#Facu`, `#Proyectos`, `#Salud`, `#Personal`) con subtareas y **arrastre automático** de pendientes de ayer.
+- Tareas **Obligatorias** (con programación por días de la semana y contadores de horas), **Pendientes puntuales** por área con subtareas y **arrastre automático** de pendientes de ayer.
 - **Recompensas bloqueadas con candado** que se liberan con confeti y fanfarria al completar las obligatorias.
-- **Brain Dump diario** por fecha con conversor automático de líneas `.` / `x.` / `-`, tira semanal y **buscador global del historial**.
+- **Brain Dump diario** por fecha, tira semanal y **buscador global del historial**.
 
-### 2. [`ModuloFinanzas`](./ModuloFinanzas) — Control ARS / USD
+### 2. [`ModuloFinanzas`](./ModuloFinanzas) — Control ARS / USD, Deudas & Créditos
 - Multimoneda **ARS + USD** con cotización editable y conversión automática.
 - Ingresos/gastos diarios por categoría + gráfico donut de distribución.
-- Presupuestos mensuales con alertas visuales y sonoras (80% / 100%).
-- Metas de ahorro gamificadas, gastos fijos recurrentes con pago en 1 clic y seguimiento de cuotas de tarjeta de crédito.
+- Presupuestos mensuales con alertas (80% / 100%), metas de ahorro, gastos fijos y cuotas de tarjeta.
+- **Deudas, Splits & Créditos:** Control de quién te debe / a quién le debés, divisor rápido tipo Tricount (ej. pizzas entre amigos) y seguimiento de créditos activos (Ualá / Mercado Pago) con botón **"Abonar"** conectado a gastos.
 
-### 3. [`ModuloCerebro`](./ModuloCerebro) — Dump, Tablero & Granja 3D
+### 3. [`ModuloCerebro`](./ModuloCerebro) — Tablero, Notas & Granja 3D
 - Tablero de acción en 4 columnas (**Urgente / Planificar / Delegar / Recordatorio**) filtrable por área y buscador.
-- Bandeja de **Brain Dump** con clasificador automático por área y prioridad.
-- Monitor de tus **4 impresoras 3D** (`Hi`, `Messi`, `WD`, `AK2N`) + cola de pedidos por cliente con asignación directa a impresoras libres.
-- Notas, minutas y links fijables.
+- Bandeja de **Brain Dump** con clasificador automático y Notas fijables.
+- **Granja 3D Completa:**
+  - Monitor de tus **4 impresoras 3D** (`Hi`, `Messi`, `WD`, `AK2N`) + cola de pedidos por cliente.
+  - **🧮 Calculadora de Costos & Presupuestos 3D:** Gramos de PLA, costo de rollo, horas de impresión, luz/desgaste, extras (ej. máquinas de reloj), colchón de fallos y multiplicadores minorista/mayorista con botón para copiar el presupuesto listo para WhatsApp.
+  - **🧵 Stock de Filamentos & Repuestos:** Gramos restantes por color + boquillas/accesorios con alerta de stock bajo y botón **`+ Comprar`** conectado directo a la Lista de Compras de `ModuloSalud`.
+
+### 4. [`ModuloSalud`](./ModuloSalud) — Comidas, Compras & Médico
+- **Almanaque de Comidas (Lun–Dom):** Desayuno, almuerzo, merienda y cena con vista de heladera semanal en PC e inserción rápida de tus comidas favoritas.
+- **Lista de Compras Inteligente:** Categorizada (Carnicería/Verdu, Súper, Casa, Farmacia e Insumos 3D) con total estimado en ARS y botón **"Mandar a Finanzas"** en 1 clic.
+- **Vacuna / Medicación & Turnos Médicos:** Control de dosis restantes (ej. Ozempic semanal) con alerta automática para pedir receta/sobreturno + agenda de turnos médicos.
 
 ---
 
@@ -54,7 +63,6 @@ Abre **[http://localhost:5170](http://localhost:5170)** en tu navegador.
 ## 🌐 Deploy Unificado en Vercel (1 sola app para todo)
 
 1. Subí los cambios a GitHub (`git push`).
-2. En **[Vercel](https://vercel.com)**, creá (o editá) tu proyecto apuntando al repositorio **`ModulosJarvis`**.
-3. Dejá el **Root Directory** en la **raíz (`.` / vacío)** — Vercel detecta Vite automáticamente (`npm run build` → `dist`).
-4. Hacé clic en **Deploy**.
-5. Abrí tu URL HTTPS desde el celular e instalá **Jarvis OS** como una única PWA con los 3 módulos adentro.
+2. En **[Vercel](https://vercel.com)**, apuntá tu proyecto al repositorio **`ModulosJarvis`** con **Root Directory** en la raíz (`.` / vacío).
+3. Vercel detecta Vite automáticamente (`npm run build` → `dist`).
+4. Abrí tu URL HTTPS desde el celular e instalá **Jarvis OS** como una única PWA con los 4 módulos y herramientas integradas.

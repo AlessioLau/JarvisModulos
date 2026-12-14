@@ -1,13 +1,16 @@
 import React from 'react';
 import {
   BudgetLimit,
+  CreditLoan,
   Currency,
+  DebtItem,
   InstallmentPlan,
   RecurringExpense,
   SavingsGoal,
   Transaction,
   TransactionType
 } from '../types';
+import { DebtsAndCreditsPanel } from './DebtsAndCreditsPanel';
 import { convertAmount, formatMoney } from '../utils/currency';
 import { JarvisFinanceMascot } from './JarvisFinanceMascot';
 import { CategoryBreakdownChart } from './CategoryBreakdownChart';
@@ -49,6 +52,8 @@ interface DesktopFinanceDashboardProps {
   goals: SavingsGoal[];
   subscriptions: RecurringExpense[];
   installments: InstallmentPlan[];
+  debts: DebtItem[];
+  credits: CreditLoan[];
   exceededBudgetsCount: number;
   warningBudgetsCount: number;
   pendingBillsCount: number;
@@ -74,6 +79,12 @@ interface DesktopFinanceDashboardProps {
   onEditInstallment: (p: InstallmentPlan) => void;
   onDeleteInstallment: (id: string) => void;
   onPayInstallment: (p: InstallmentPlan) => void;
+  onAddDebts: (items: Omit<DebtItem, 'id'>[]) => void;
+  onToggleSettleDebt: (d: DebtItem) => void;
+  onDeleteDebt: (id: string) => void;
+  onAddCredit: (c: Omit<CreditLoan, 'id'>) => void;
+  onPayCredit: (id: string, amount: number) => void;
+  onDeleteCredit: (id: string) => void;
 }
 
 export const DesktopFinanceDashboard: React.FC<DesktopFinanceDashboardProps> = ({
@@ -89,6 +100,8 @@ export const DesktopFinanceDashboard: React.FC<DesktopFinanceDashboardProps> = (
   goals,
   subscriptions,
   installments,
+  debts,
+  credits,
   exceededBudgetsCount,
   warningBudgetsCount,
   pendingBillsCount,
@@ -113,7 +126,13 @@ export const DesktopFinanceDashboard: React.FC<DesktopFinanceDashboardProps> = (
   onAddInstallment,
   onEditInstallment,
   onDeleteInstallment,
-  onPayInstallment
+  onPayInstallment,
+  onAddDebts,
+  onToggleSettleDebt,
+  onDeleteDebt,
+  onAddCredit,
+  onPayCredit,
+  onDeleteCredit
 }) => {
   const monthDate = parse(selectedMonthKey, 'yyyy-MM', new Date());
   const balance = monthlyIncome - monthlyExpense;
@@ -400,7 +419,7 @@ export const DesktopFinanceDashboard: React.FC<DesktopFinanceDashboardProps> = (
           </div>
         </div>
 
-        {/* COLUMNA 2 (4 cols): MOVIMIENTOS DIARIOS */}
+        {/* COLUMNA 2 (4 cols): MOVIMIENTOS DIARIOS + DEUDAS/SPLITS/CRÉDITOS */}
         <div className="lg:col-span-4 flex flex-col gap-4">
           <div className="bg-slate-900/70 border border-slate-800 rounded-3xl p-4">
             <TransactionList
@@ -410,6 +429,21 @@ export const DesktopFinanceDashboard: React.FC<DesktopFinanceDashboardProps> = (
               onEdit={onEditTransaction}
               onDelete={onDeleteTransaction}
               onAddNew={onAddTransaction}
+            />
+          </div>
+
+          <div className="bg-slate-900/70 border border-slate-800 rounded-3xl p-4">
+            <DebtsAndCreditsPanel
+              debts={debts}
+              credits={credits}
+              displayCurrency={displayCurrency}
+              exchangeRate={exchangeRate}
+              onAddDebts={onAddDebts}
+              onToggleSettleDebt={onToggleSettleDebt}
+              onDeleteDebt={onDeleteDebt}
+              onAddCredit={onAddCredit}
+              onPayCredit={onPayCredit}
+              onDeleteCredit={onDeleteCredit}
             />
           </div>
         </div>

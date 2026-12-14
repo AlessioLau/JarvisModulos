@@ -59,12 +59,26 @@ export interface BrainNote {
   updatedAt: string;
 }
 
+export interface FilamentStockItem {
+  id: string;
+  name: string;
+  colorHex: string;
+  material: string; // PLA, PETG, TPU, Repuesto, Accesorio
+  gramsRemaining: number; // grams for filament, units for accessory
+  maxCapacity: number; // 1000g for spool, or target stock units
+  spoolPriceArs: number;
+  lowThreshold: number;
+  isAccessory?: boolean;
+  unit?: string; // 'g' | 'u'
+}
+
 export interface BrainState {
   scratchpad: string; // Raw Brain Dump inbox text
   cards: BrainCard[];
   printers: Printer3D[];
   orders3d: Order3D[];
   notes: BrainNote[];
+  filamentStock?: FilamentStockItem[];
 }
 
 export type ViewMode = 'mobile' | 'desktop';

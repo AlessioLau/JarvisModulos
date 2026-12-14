@@ -211,6 +211,46 @@ export const createInitialSeedState = (): FinanceState => {
         category: 'salud',
         paidMonths: []
       }
+    ],
+    debts: [
+      {
+        id: 'debt-1',
+        person: 'Juan',
+        description: 'Préstamo personal',
+        amount: 10000,
+        currency: 'ARS',
+        direction: 'owed_to_me',
+        settled: false,
+        date: d4
+      },
+      {
+        id: 'debt-2',
+        person: 'Ma',
+        description: 'Gym + Temu',
+        amount: 60000,
+        currency: 'ARS',
+        direction: 'owed_to_me',
+        settled: false,
+        date: d2
+      }
+    ],
+    credits: [
+      {
+        id: 'cred-1',
+        provider: 'Crédito Ualá',
+        totalAmount: 278000,
+        paidAmount: 0,
+        currency: 'ARS',
+        note: 'Saldo crédito activo'
+      },
+      {
+        id: 'cred-2',
+        provider: 'Crédito Mercado Pago',
+        totalAmount: 234000,
+        paidAmount: 0,
+        currency: 'ARS',
+        note: 'Saldo crédito activo'
+      }
     ]
   };
 };
@@ -224,6 +264,7 @@ export const loadFinanceState = (): FinanceState => {
       return seed;
     }
     const parsed = JSON.parse(raw) as Partial<FinanceState>;
+    const seed = createInitialSeedState();
     return {
       exchangeRate: typeof parsed.exchangeRate === 'number' && parsed.exchangeRate > 0 ? parsed.exchangeRate : 1200,
       displayCurrency: parsed.displayCurrency === 'USD' ? 'USD' : 'ARS',
@@ -231,7 +272,9 @@ export const loadFinanceState = (): FinanceState => {
       budgets: Array.isArray(parsed.budgets) ? parsed.budgets : [],
       goals: Array.isArray(parsed.goals) ? parsed.goals : [],
       subscriptions: Array.isArray(parsed.subscriptions) ? parsed.subscriptions : [],
-      installments: Array.isArray(parsed.installments) ? parsed.installments : []
+      installments: Array.isArray(parsed.installments) ? parsed.installments : [],
+      debts: Array.isArray(parsed.debts) ? parsed.debts : seed.debts,
+      credits: Array.isArray(parsed.credits) ? parsed.credits : seed.credits
     };
   } catch (e) {
     console.error('Error loading finance state', e);

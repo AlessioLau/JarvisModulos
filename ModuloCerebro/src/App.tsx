@@ -573,6 +573,7 @@ export function App() {
             <Farm3DPanel
               printers={state.printers}
               orders={state.orders3d}
+              filamentStock={state.filamentStock || []}
               onEditPrinter={(p) => setEditingPrinter(p)}
               onCyclePrinterStatus={handleCyclePrinterStatus}
               onAddOrder={() => {
@@ -587,6 +588,9 @@ export function App() {
               onUpdateOrderQty={handleUpdateOrderQty}
               onUpdateOrderStage={handleUpdateOrderStage}
               onAssignOrderToPrinter={handleAssignOrderToPrinter}
+              onUpdateFilamentStock={(nextStock) =>
+                updateState((prev) => ({ ...prev, filamentStock: nextStock }))
+              }
             />
           )}
 

@@ -1,6 +1,8 @@
 import { useState, useEffect, useMemo } from 'react';
 import {
   BudgetLimit,
+  CreditLoan,
+  DebtItem,
   FinanceState,
   InstallmentPlan,
   RecurringExpense,
@@ -485,6 +487,74 @@ export function App() {
     }));
   };
 
+  const handleAddDebts = (items: Omit<DebtItem, 'id'>[]) => {
+    const newItems: DebtItem[] = items.map((item, idx) => ({
+      ...item,
+      id: `debt-${Date.now()}-${idx}`
+    }));
+    updateState((prev) => ({
+      ...prev,
+      debts: [...newItems, ...(prev.debts || [])]
+    }));
+  };
+
+  const handleToggleSettleDebt = (debt: DebtItem) => {
+    updateState((prev) => ({
+      ...prev,
+      debts: (prev.debts || []).map((d) =>
+        d.id === debt.id ? { ...d, settled: !d.settled } : d
+      )
+    }));
+  };
+
+  const handleDeleteDebt = (id: string) => {
+    updateState((prev) => ({
+      ...prev,
+      debts: (prev.debts || []).filter((d) => d.id !== id)
+    }));
+  };
+
+  const handleAddCredit = (credit: Omit<CreditLoan, 'id'>) => {
+    updateState((prev) => ({
+      ...prev,
+      credits: [{ ...credit, id: `cred-${Date.now()}` }, ...(prev.credits || [])]
+    }));
+  };
+
+  const handlePayCredit = (creditId: string, amount: number) => {
+    const target = (state.credits || []).find((c) => c.id === creditId);
+    if (!target) return;
+
+    updateState((prev) => ({
+      ...prev,
+      credits: (prev.credits || []).map((c) =>
+        c.id === creditId
+          ? { ...c, paidAmount: Math.min(c.totalAmount, c.paidAmount + amount) }
+          : c
+      ),
+      transactions: [
+        {
+          id: `tx-cred-${Date.now()}`,
+          title: `Pago ${target.provider}`,
+          amount,
+          currency: target.currency,
+          type: 'expense',
+          category: 'otros',
+          date: format(new Date(), 'yyyy-MM-dd'),
+          sourceType: 'manual'
+        },
+        ...prev.transactions
+      ]
+    }));
+  };
+
+  const handleDeleteCredit = (id: string) => {
+    updateState((prev) => ({
+      ...prev,
+      credits: (prev.credits || []).filter((c) => c.id !== id)
+    }));
+  };
+
   const sharedProps = {
     selectedMonthKey,
     onChangeMonth: setSelectedMonthKey,
@@ -498,6 +568,8 @@ export function App() {
     goals: state.goals,
     subscriptions: state.subscriptions,
     installments: state.installments,
+    debts: state.debts || [],
+    credits: state.credits || [],
     exceededBudgetsCount,
     warningBudgetsCount,
     pendingBillsCount,
@@ -552,7 +624,13 @@ export function App() {
       setInstModalOpen(true);
     },
     onDeleteInstallment: handleDeleteInstallment,
-    onPayInstallment: handlePayInstallment
+    onPayInstallment: handlePayInstallment,
+    onAddDebts: handleAddDebts,
+    onToggleSettleDebt: handleToggleSettleDebt,
+    onDeleteDebt: handleDeleteDebt,
+    onAddCredit: handleAddCredit,
+    onPayCredit: handlePayCredit,
+    onDeleteCredit: handleDeleteCredit
   };
 
   return (

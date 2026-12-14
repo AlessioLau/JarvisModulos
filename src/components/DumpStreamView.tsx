@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useRef } from 'react';
 import { DumpBlock, JarvisTopic, KnowledgeState } from '../knowledge/types';
-import { getEntityLinksForBlock, getTopicsForBlock } from '../knowledge/engine';
+import { detectTopicsInText, getEntityLinksForBlock, getTopicsForBlock } from '../knowledge/engine';
 import { ContextFocus } from './ContextBacklinksDrawer';
 import {
   Zap,
@@ -18,7 +18,9 @@ import {
   Check,
   X,
   FileText,
-  Sparkles
+  Sparkles,
+  NotebookPen,
+  Save
 } from 'lucide-react';
 import { format, isToday, isYesterday, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -27,6 +29,7 @@ interface DumpStreamViewProps {
   state: KnowledgeState;
   onAddSingleBlock: (text: string, nestUnderLast: boolean) => void;
   onAddBulkBlocks: (rawMultiline: string) => void;
+  onReplaceTodayBlocks: (rawMultiline: string) => void;
   onUpdateBlockText: (blockId: string, nextText: string) => void;
   onDeleteBlock: (blockId: string) => void;
   onConvertToTask: (block: DumpBlock) => void;
@@ -42,6 +45,7 @@ export const DumpStreamView: React.FC<DumpStreamViewProps> = ({
   state,
   onAddSingleBlock,
   onAddBulkBlocks,
+  onReplaceTodayBlocks,
   onUpdateBlockText,
   onDeleteBlock,
   onConvertToTask,
@@ -52,14 +56,48 @@ export const DumpStreamView: React.FC<DumpStreamViewProps> = ({
   onOpenNewTopic,
   onEditTopic
 }) => {
+  const [viewMode, setViewMode] = useState<'blocks' | 'notepad'>('blocks');
   const [draft, setDraft] = useState('');
   const [nestUnderLast, setNestUnderLast] = useState(false);
   const [bulkMode, setBulkMode] = useState(false);
+  const [notepadText, setNotepadText] = useState('');
+  const [notepadDirty, setNotepadDirty] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [editingBlockId, setEditingBlockId] = useState<string | null>(null);
   const [editingText, setEditingText] = useState('');
   const [toast, setToast] = useState<string | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const todayStr = format(new Date(), 'yyyy-MM-dd');
+
+  const openNotepadMode = () => {
+    const todayBlocks = state.blocks
+      .filter((b) => b.date === todayStr)
+      .sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt));
+    const joined = todayBlocks.map((b) => (b.parentId ? `  ${b.text}` : b.text)).join('\n');
+    setNotepadText(joined);
+    setNotepadDirty(false);
+    setViewMode('notepad');
+  };
+
+  const handleSyncNotepad = (switchToBlocks = false) => {
+    onReplaceTodayBlocks(notepadText);
+    setNotepadDirty(false);
+    showToast('✓ Bloc Libre sincronizado en bloques y conectado por temas 🔗');
+    if (switchToBlocks) {
+      setViewMode('blocks');
+    }
+  };
+
+  const notepadDetectedTopics = useMemo(() => {
+    if (viewMode !== 'notepad' || !notepadText.trim()) return [];
+    return detectTopicsInText(notepadText, state.topics);
+  }, [viewMode, notepadText, state.topics]);
+
+  const notepadLineCount = useMemo(
+    () => notepadText.split(/\r?\n/).filter((l) => l.trim().length > 0).length,
+    [notepadText]
+  );
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -179,40 +217,172 @@ export const DumpStreamView: React.FC<DumpStreamViewProps> = ({
         </div>
       )}
 
-      {/* 1. ZERO-FRICTION CAPTURE BOX */}
+      {/* 1. ZERO-FRICTION CAPTURE BOX / FREE NOTEPAD SWITCHER */}
       <section className="bg-slate-900/95 border-2 border-cyan-500/40 rounded-3xl p-4 sm:p-5 shadow-2xl flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-2xl bg-cyan-500/20 border border-cyan-500/50 text-cyan-300 flex items-center justify-center">
-              <Zap className="w-5 h-5" />
+              {viewMode === 'notepad' ? (
+                <NotebookPen className="w-5 h-5" />
+              ) : (
+                <Zap className="w-5 h-5" />
+              )}
             </div>
             <div>
               <h2 className="font-black text-sm sm:text-base text-white leading-tight">
-                Dump por Bloques (Captura Libre)
+                {viewMode === 'notepad'
+                  ? 'Modo Bloc Libre (Hoy)'
+                  : 'Dump por Bloques (Captura Libre)'}
               </h2>
               <p className="text-[11px] text-slate-400 font-semibold">
-                {bulkMode
+                {viewMode === 'notepad'
+                  ? 'Escribí de corrido como en el Bloc de notas • Tab indenta sub-ítems • Ctrl+S sincroniza'
+                  : bulkMode
                   ? 'Modo multilínea: cada Enter crea un registro nuevo y líneas indentadas se anidan'
                   : 'Enter = nuevo registro • Shift+Enter = salto interno • Usá # o @ para etiquetar'}
               </p>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setBulkMode((v) => !v)}
-            className={`px-3 py-1.5 rounded-xl text-[11px] font-black border transition-all flex items-center gap-1.5 ${
-              bulkMode
-                ? 'bg-purple-500/20 text-purple-200 border-purple-400'
-                : 'bg-slate-800 text-slate-300 border-slate-700 hover:border-cyan-400'
-            }`}
-          >
-            <FileText className="w-3.5 h-3.5" />
-            <span>{bulkMode ? 'Volver a 1 línea' : 'Pegar bloque multilínea'}</span>
-          </button>
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {/* Primary Mode Toggle: Bloques vs Bloc Libre */}
+            <div className="flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800">
+              <button
+                type="button"
+                onClick={() => {
+                  if (viewMode === 'notepad' && notepadDirty) {
+                    handleSyncNotepad(true);
+                  } else {
+                    setViewMode('blocks');
+                  }
+                }}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-black flex items-center gap-1 transition-all ${
+                  viewMode === 'blocks'
+                    ? 'bg-cyan-500 text-slate-950'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Zap className="w-3 h-3" />
+                <span>Bloques</span>
+              </button>
+              <button
+                type="button"
+                onClick={openNotepadMode}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-black flex items-center gap-1 transition-all ${
+                  viewMode === 'notepad'
+                    ? 'bg-indigo-500 text-white'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <NotebookPen className="w-3 h-3" />
+                <span>Bloc Libre</span>
+              </button>
+            </div>
+
+            {viewMode === 'blocks' && (
+              <button
+                type="button"
+                onClick={() => setBulkMode((v) => !v)}
+                className={`px-3 py-1.5 rounded-xl text-[11px] font-black border transition-all flex items-center gap-1.5 ${
+                  bulkMode
+                    ? 'bg-purple-500/20 text-purple-200 border-purple-400'
+                    : 'bg-slate-800 text-slate-300 border-slate-700 hover:border-cyan-400'
+                }`}
+              >
+                <FileText className="w-3.5 h-3.5" />
+                <span>{bulkMode ? '1 línea' : 'Pegar lote'}</span>
+              </button>
+            )}
+          </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-2">
+        {viewMode === 'notepad' ? (
+          <div className="flex flex-col gap-3">
+            <textarea
+              value={notepadText}
+              onChange={(e) => {
+                setNotepadText(e.target.value);
+                setNotepadDirty(true);
+              }}
+              onKeyDown={(e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+                  e.preventDefault();
+                  handleSyncNotepad(false);
+                } else if (e.key === 'Tab') {
+                  e.preventDefault();
+                  const target = e.currentTarget;
+                  const start = target.selectionStart;
+                  const end = target.selectionEnd;
+                  const next =
+                    notepadText.substring(0, start) + '  ' + notepadText.substring(end);
+                  setNotepadText(next);
+                  setNotepadDirty(true);
+                  requestAnimationFrame(() => {
+                    target.selectionStart = target.selectionEnd = start + 2;
+                  });
+                }
+              }}
+              rows={13}
+              placeholder={
+                'Tirate todo lo que tenés en la cabeza acá...\n\nEjemplo:\n- Hoy 4hs estudio AM1\n  repasar derivadas e integrales\n- Compre PLA negro 22k para @Lobsan\n- Revisar login autogestion con @Thiago en #Sendbox'
+              }
+              className="w-full bg-slate-950 border-2 border-indigo-500/40 focus:border-indigo-400 rounded-2xl p-4 text-xs sm:text-sm font-mono text-slate-100 placeholder:text-slate-600 outline-none resize-y leading-relaxed"
+            />
+
+            {notepadDetectedTopics.length > 0 && (
+              <div className="flex items-center gap-1.5 flex-wrap bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2">
+                <span className="text-[10px] font-black uppercase text-slate-500">
+                  Temas detectados en vivo:
+                </span>
+                {notepadDetectedTopics.map((t) => (
+                  <span
+                    key={t.id}
+                    className="text-[10px] font-black px-2 py-0.5 rounded-lg border"
+                    style={{
+                      backgroundColor: `${t.colorHex}18`,
+                      borderColor: `${t.colorHex}60`,
+                      color: t.colorHex
+                    }}
+                  >
+                    {t.kind === 'cliente' || t.kind === 'persona' ? '@' : '#'}
+                    {t.name}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className="text-[11px] font-bold text-slate-400">
+                {notepadLineCount} {notepadLineCount === 1 ? 'línea' : 'líneas'} de hoy
+                {notepadDirty ? (
+                  <span className="text-amber-400 ml-2">• Sin sincronizar</span>
+                ) : (
+                  <span className="text-emerald-400 ml-2">• Sincronizado ✓</span>
+                )}
+              </span>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleSyncNotepad(false)}
+                  className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-black text-slate-100 flex items-center gap-1.5"
+                >
+                  <Save className="w-3.5 h-3.5 text-cyan-400" />
+                  <span>Guardar (Ctrl+S)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSyncNotepad(true)}
+                  className="duo-btn-cyan text-slate-950 font-black px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 active:scale-95"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Sincronizar y ver Bloques</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="flex flex-col gap-2">
           <div className="relative">
             {nestUnderLast && !bulkMode && (
               <div className="flex items-center gap-1 text-[10px] font-black text-cyan-400 mb-1 pl-1">
@@ -295,6 +465,7 @@ export const DumpStreamView: React.FC<DumpStreamViewProps> = ({
             </button>
           </div>
         </form>
+        )}
       </section>
 
       {/* 2. TOPICS / ENTITIES EXPLORER STRIP */}

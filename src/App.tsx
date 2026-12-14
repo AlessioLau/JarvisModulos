@@ -4,12 +4,21 @@ import { HubPwaBanner } from './components/HubPwaBanner';
 import { DumpStreamView } from './components/DumpStreamView';
 import { ContextBacklinksDrawer, ContextFocus } from './components/ContextBacklinksDrawer';
 import { QuickExpenseFromDumpModal, TopicModal } from './components/KnowledgeModals';
+import { FocusTimerWidget } from './components/FocusTimerWidget';
+import { FacuModal } from './components/FacuModal';
 import {
   exportMasterJarvisBackup,
   HubTelemetry,
   importMasterJarvisBackup,
   readHubTelemetry
 } from './utils/unifiedStorage';
+import {
+  DailyMood,
+  FocusSession,
+  HubExtrasState,
+  loadHubExtras,
+  saveHubExtras
+} from './utils/hubExtrasStorage';
 import {
   linkBlockToNewBrainCard,
   linkBlockToNewCalendarTask,
@@ -20,17 +29,29 @@ import {
   syncAutoTopicLinksForBlock
 } from './knowledge/engine';
 import { DumpBlock, JarvisTopic, KnowledgeState } from './knowledge/types';
-import { Home, Zap, CalendarCheck, Wallet, Brain, Link2, Download } from 'lucide-react';
+import {
+  Home,
+  Zap,
+  CalendarCheck,
+  Wallet,
+  Brain,
+  Utensils,
+  Link2,
+  Download,
+  Timer,
+  GraduationCap
+} from 'lucide-react';
 import { format } from 'date-fns';
 
 const CalendarioApp = lazy(() => import('../ModuloCalendario/src/App'));
 const FinanzasApp = lazy(() => import('../ModuloFinanzas/src/App'));
 const CerebroApp = lazy(() => import('../ModuloCerebro/src/App'));
+const SaludApp = lazy(() => import('../ModuloSalud/src/App'));
 
 export function App() {
   const [activeModule, setActiveModule] = useState<HubModule>(() => {
     const saved = localStorage.getItem('jarvis_hub_active_module') as HubModule | null;
-    if (saved && ['lobby', 'dump', 'calendario', 'finanzas', 'cerebro'].includes(saved)) {
+    if (saved && ['lobby', 'dump', 'calendario', 'finanzas', 'cerebro', 'salud'].includes(saved)) {
       return saved;
     }
     return 'lobby';
@@ -38,26 +59,39 @@ export function App() {
 
   const [telemetry, setTelemetry] = useState<HubTelemetry>(() => readHubTelemetry());
   const [knowledge, setKnowledge] = useState<KnowledgeState>(() => loadKnowledgeState());
+  const [extras, setExtras] = useState<HubExtrasState>(() => loadHubExtras());
   const [reloadNonce, setReloadNonce] = useState(0);
 
-  // Backlinks Drawer & Knowledge Modals
+  // Global Tools Modals / Drawers
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerFocus, setDrawerFocus] = useState<ContextFocus | null>(null);
   const [topicModalOpen, setTopicModalOpen] = useState(false);
   const [editingTopic, setEditingTopic] = useState<JarvisTopic | null>(null);
   const [expenseBlock, setExpenseBlock] = useState<DumpBlock | null>(null);
+  const [focusOpen, setFocusOpen] = useState(false);
+  const [facuOpen, setFacuOpen] = useState(false);
+
+  const todayKey = format(new Date(), 'yyyy-MM-dd');
 
   useEffect(() => {
     if (activeModule === 'lobby') {
       setTelemetry(readHubTelemetry());
     }
     localStorage.setItem('jarvis_hub_active_module', activeModule);
-  }, [activeModule, reloadNonce, knowledge]);
+  }, [activeModule, reloadNonce, knowledge, extras]);
 
   const updateKnowledge = (updater: (prev: KnowledgeState) => KnowledgeState) => {
     setKnowledge((prev) => {
       const next = updater(prev);
       saveKnowledgeState(next);
+      return next;
+    });
+  };
+
+  const updateExtras = (updater: (prev: HubExtrasState) => HubExtrasState) => {
+    setExtras((prev) => {
+      const next = updater(prev);
+      saveHubExtras(next);
       return next;
     });
   };
@@ -130,6 +164,70 @@ export function App() {
       return {
         ...prev,
         blocks: [...prev.blocks, ...newBlocks],
+        links: nextLinks
+      };
+    });
+  };
+
+  const handleReplaceTodayBlocks = (rawMultiline: string) => {
+    const lines = rawMultiline.split(/\r?\n/).filter((l) => l.trim().length > 0);
+    const now = new Date();
+    const todayStr = format(now, 'yyyy-MM-dd');
+
+    updateKnowledge((prev) => {
+      const otherDayBlocks = prev.blocks.filter((b) => b.date !== todayStr);
+      const prevTodayBlocks = prev.blocks
+        .filter((b) => b.date === todayStr)
+        .sort((a, b) => a.order - b.order);
+
+      // Pool of previous today's blocks by trimmed text so existing links/IDs survive edits
+      const reusePool = [...prevTodayBlocks];
+      let lastTopLevelId: string | undefined;
+      const nextTodayBlocks: DumpBlock[] = [];
+      const keptBlockIds = new Set<string>();
+
+      lines.forEach((rawLine, idx) => {
+        const isIndented = rawLine.startsWith('  ') || rawLine.startsWith('\t');
+        const trimmed = rawLine.trim();
+        const matchIdx = reusePool.findIndex((b) => b.text.trim() === trimmed);
+        const existing = matchIdx >= 0 ? reusePool.splice(matchIdx, 1)[0] : undefined;
+
+        const id = existing?.id || `blk-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 5)}`;
+        const blk: DumpBlock = {
+          id,
+          date: todayStr,
+          createdAt: existing?.createdAt || new Date(now.getTime() + idx * 1000).toISOString(),
+          parentId: isIndented && lastTopLevelId ? lastTopLevelId : undefined,
+          text: trimmed,
+          order: idx + 1
+        };
+
+        if (!isIndented) {
+          lastTopLevelId = blk.id;
+        }
+        keptBlockIds.add(blk.id);
+        nextTodayBlocks.push(blk);
+      });
+
+      // Remove links pointing to deleted today blocks, then sync auto-topic links for all kept today blocks
+      const removedTodayIds = new Set(
+        prevTodayBlocks.filter((b) => !keptBlockIds.has(b.id)).map((b) => b.id)
+      );
+      let nextLinks = prev.links.filter(
+        (l) =>
+          !(
+            (l.fromType === 'dump' && removedTodayIds.has(l.fromId)) ||
+            (l.toType === 'dump' && removedTodayIds.has(l.toId))
+          )
+      );
+
+      for (const blk of nextTodayBlocks) {
+        nextLinks = syncAutoTopicLinksForBlock(blk, prev.topics, nextLinks);
+      }
+
+      return {
+        ...prev,
+        blocks: [...otherDayBlocks, ...nextTodayBlocks],
         links: nextLinks
       };
     });
@@ -249,6 +347,7 @@ export function App() {
       const ok = importMasterJarvisBackup(String(ev.target?.result || ''));
       if (ok) {
         setKnowledge(loadKnowledgeState());
+        setExtras(loadHubExtras());
         setReloadNonce((n) => n + 1);
         setTelemetry(readHubTelemetry());
         alert('¡Backup Total de Jarvis OS restaurado con éxito! Todos tus módulos están actualizados.');
@@ -301,6 +400,13 @@ export function App() {
       shortLabel: 'Cerebro',
       icon: <Brain className="w-4 h-4" />,
       activeClass: 'bg-purple-500 text-white shadow-duo-purple'
+    },
+    {
+      id: 'salud',
+      label: 'Salud',
+      shortLabel: 'Salud',
+      icon: <Utensils className="w-4 h-4" />,
+      activeClass: 'bg-teal-500 text-slate-950 shadow-duo-emerald'
     }
   ];
 
@@ -347,12 +453,36 @@ export function App() {
             })}
           </div>
 
-          {/* Right Global Tools: Connections Explorer + Master Backup */}
-          <div className="flex items-center gap-1.5 shrink-0">
+          {/* Right Global Tools: Focus Timer, Facu, Connections Explorer + Master Backup */}
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setFocusOpen((v) => !v)}
+              className={`flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-xl border text-[11px] font-black transition-colors ${
+                focusOpen
+                  ? 'bg-cyan-500 text-slate-950 border-cyan-400'
+                  : 'bg-slate-900 hover:bg-slate-800 border-slate-800 hover:border-cyan-500/50 text-cyan-300'
+              }`}
+              title="Abrir Timer de Foco + Ruido de Lavadora"
+            >
+              <Timer className="w-3.5 h-3.5" />
+              <span className="hidden lg:inline">Foco</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setFacuOpen(true)}
+              className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-xl bg-violet-950/70 hover:bg-violet-900/80 border border-violet-700/60 text-[11px] font-black text-violet-300 transition-colors"
+              title="Tracker de Facultad (materias, clases y finales)"
+            >
+              <GraduationCap className="w-3.5 h-3.5" />
+              <span className="hidden lg:inline">Facu</span>
+            </button>
+
             <button
               type="button"
               onClick={() => openContextDrawer(null)}
-              className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-indigo-950/70 hover:bg-indigo-900/80 border border-indigo-700/60 text-[11px] font-black text-indigo-300 transition-colors"
+              className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-xl bg-indigo-950/70 hover:bg-indigo-900/80 border border-indigo-700/60 text-[11px] font-black text-indigo-300 transition-colors"
               title="Explorar conexiones y menciones en el Dump de cualquier tarea, gasto o tema"
             >
               <Link2 className="w-3.5 h-3.5" />
@@ -387,9 +517,22 @@ export function App() {
           {activeModule === 'lobby' && (
             <LobbyHome
               telemetry={telemetry}
+              manifesto={extras.manifesto}
+              todayMood={extras.moodByDate[todayKey]}
+              onUpdateManifesto={(nextManifesto) =>
+                updateExtras((prev) => ({ ...prev, manifesto: nextManifesto }))
+              }
+              onSelectMood={(mood: DailyMood) =>
+                updateExtras((prev) => ({
+                  ...prev,
+                  moodByDate: { ...prev.moodByDate, [todayKey]: mood }
+                }))
+              }
               onSelectModule={setActiveModule}
               onQuickDump={(txt) => handleAddSingleBlock(txt, false)}
               onOpenExplorer={() => openContextDrawer(null)}
+              onOpenFocusTimer={() => setFocusOpen(true)}
+              onOpenFacu={() => setFacuOpen(true)}
               onExportMaster={exportMasterJarvisBackup}
               onImportMaster={handleImportMaster}
             />
@@ -399,6 +542,7 @@ export function App() {
               state={knowledge}
               onAddSingleBlock={handleAddSingleBlock}
               onAddBulkBlocks={handleAddBulkBlocks}
+              onReplaceTodayBlocks={handleReplaceTodayBlocks}
               onUpdateBlockText={handleUpdateBlockText}
               onDeleteBlock={handleDeleteBlock}
               onConvertToTask={handleConvertToTask}
@@ -419,8 +563,34 @@ export function App() {
           {activeModule === 'calendario' && <CalendarioApp />}
           {activeModule === 'finanzas' && <FinanzasApp />}
           {activeModule === 'cerebro' && <CerebroApp />}
+          {activeModule === 'salud' && <SaludApp />}
         </Suspense>
       </div>
+
+      {/* Persistent Floating Focus Timer + White Noise ("Lavadora") */}
+      <FocusTimerWidget
+        isOpen={focusOpen}
+        onClose={() => setFocusOpen(false)}
+        onOpen={() => setFocusOpen(true)}
+        sessions={extras.focusSessions}
+        onLogSession={(session: FocusSession) =>
+          updateExtras((prev) => ({
+            ...prev,
+            focusSessions: [session, ...prev.focusSessions]
+          }))
+        }
+        onCalendarCredited={() => setReloadNonce((n) => n + 1)}
+      />
+
+      {/* Facu Subjects & Exams Modal */}
+      <FacuModal
+        isOpen={facuOpen}
+        onClose={() => setFacuOpen(false)}
+        subjects={extras.facuSubjects}
+        onUpdateSubjects={(nextSubjects) =>
+          updateExtras((prev) => ({ ...prev, facuSubjects: nextSubjects }))
+        }
+      />
 
       {/* Global Bidirectional Context & Backlinks Drawer */}
       <ContextBacklinksDrawer

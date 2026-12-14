@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import {
   BudgetLimit,
+  CreditLoan,
   Currency,
+  DebtItem,
   InstallmentPlan,
   MobileTab,
   RecurringExpense,
@@ -9,6 +11,7 @@ import {
   Transaction,
   TransactionType
 } from '../types';
+import { DebtsAndCreditsPanel } from './DebtsAndCreditsPanel';
 import { convertAmount, formatMoney } from '../utils/currency';
 import { JarvisFinanceMascot } from './JarvisFinanceMascot';
 import { CategoryBreakdownChart } from './CategoryBreakdownChart';
@@ -51,6 +54,8 @@ interface MobileFinanceViewProps {
   goals: SavingsGoal[];
   subscriptions: RecurringExpense[];
   installments: InstallmentPlan[];
+  debts: DebtItem[];
+  credits: CreditLoan[];
   exceededBudgetsCount: number;
   warningBudgetsCount: number;
   pendingBillsCount: number;
@@ -76,6 +81,12 @@ interface MobileFinanceViewProps {
   onEditInstallment: (p: InstallmentPlan) => void;
   onDeleteInstallment: (id: string) => void;
   onPayInstallment: (p: InstallmentPlan) => void;
+  onAddDebts: (items: Omit<DebtItem, 'id'>[]) => void;
+  onToggleSettleDebt: (d: DebtItem) => void;
+  onDeleteDebt: (id: string) => void;
+  onAddCredit: (c: Omit<CreditLoan, 'id'>) => void;
+  onPayCredit: (id: string, amount: number) => void;
+  onDeleteCredit: (id: string) => void;
 }
 
 export const MobileFinanceView: React.FC<MobileFinanceViewProps> = ({
@@ -91,6 +102,8 @@ export const MobileFinanceView: React.FC<MobileFinanceViewProps> = ({
   goals,
   subscriptions,
   installments,
+  debts,
+  credits,
   exceededBudgetsCount,
   warningBudgetsCount,
   pendingBillsCount,
@@ -115,7 +128,13 @@ export const MobileFinanceView: React.FC<MobileFinanceViewProps> = ({
   onAddInstallment,
   onEditInstallment,
   onDeleteInstallment,
-  onPayInstallment
+  onPayInstallment,
+  onAddDebts,
+  onToggleSettleDebt,
+  onDeleteDebt,
+  onAddCredit,
+  onPayCredit,
+  onDeleteCredit
 }) => {
   const [activeTab, setActiveTab] = useState<MobileTab>('overview');
 
@@ -427,6 +446,19 @@ export const MobileFinanceView: React.FC<MobileFinanceViewProps> = ({
               onEditInstallment={onEditInstallment}
               onDeleteInstallment={onDeleteInstallment}
               onPayInstallment={onPayInstallment}
+            />
+
+            <DebtsAndCreditsPanel
+              debts={debts}
+              credits={credits}
+              displayCurrency={displayCurrency}
+              exchangeRate={exchangeRate}
+              onAddDebts={onAddDebts}
+              onToggleSettleDebt={onToggleSettleDebt}
+              onDeleteDebt={onDeleteDebt}
+              onAddCredit={onAddCredit}
+              onPayCredit={onPayCredit}
+              onDeleteCredit={onDeleteCredit}
             />
           </div>
         )}
