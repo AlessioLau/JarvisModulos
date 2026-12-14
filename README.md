@@ -8,10 +8,11 @@ Desde la raíz del proyecto corre el **Lobby Unificado (`Jarvis OS`)** que agrup
 
 ## 📂 Módulos Integrados
 
-### 🏠 Lobby Unificado (`src/` — Raíz del repo)
-- **Pantalla de Inicio en Vivo:** Muestra de un vistazo tu racha y avance diario, balance mensual ARS/USD y estado de tus impresoras 3D y tarjetas urgentes.
-- **Dock Superior Unificado:** Saltá en 1 clic entre **Lobby**, **Rutina & Diario**, **Finanzas** y **Cerebro & 3D**.
-- **Backup Total JSON:** Exportá e importá en un único archivo los datos completos de los 3 módulos para sincronizar PC y celular.
+### 🏠 Lobby Unificado + ⚡ Dump por Bloques & Backlinks (`src/` — Raíz del repo)
+- **Pantalla de Inicio en Vivo:** Muestra de un vistazo tu racha y avance diario, balance mensual ARS/USD, estado de tus impresoras 3D y barra de **Captura Rápida al Dump**.
+- **⚡ Dump por Bloques (`DumpBlock` + `JarvisTopic` + `EntityLink`):** Cada `Enter` crea un registro atómico con fecha/hora (`Shift+Enter` salto interno, `Tab` sub-bloque anidado, modo pegado multilínea). Detecta automáticamente tus temas/entidades (`#Hi`, `@Lobsan`, `#Sendbox`, `#AM1`, etc.) con autocompletado `#`/`@` y permite convertir cualquier línea en **Tarea**, **Gasto** (auto-detecta montos como `20k` o `15 usd`), **Tarjeta** o **Nota** dejando el vínculo vivo.
+- **🔗 Drawer Global de Backlinks (`Conexiones`):** Desde cualquier módulo podés abrir un tema, tarea, gasto, pedido 3D o bloque del Dump y ver **todos los lugares donde se lo mencionó** más su impacto financiero acumulado.
+- **Backup Total JSON:** Exportá e importá en un único archivo los datos completos de todos los módulos + el grafo de Dump/Backlinks.
 - **PWA Única (`Jarvis OS`):** Una sola instalación en tu celular para todo Jarvis.
 
 ### 1. [`ModuloCalendario`](./ModuloCalendario) — Rutina & Diario v1.1

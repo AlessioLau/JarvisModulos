@@ -10,6 +10,7 @@ import {
 import { loadFinanceState, getCurrentMonthKey } from '../../ModuloFinanzas/src/utils/storage';
 import { convertAmount, formatMoney } from '../../ModuloFinanzas/src/utils/currency';
 import { loadBrainState } from '../../ModuloCerebro/src/utils/storage';
+import { KNOWLEDGE_STORAGE_KEY, loadKnowledgeState } from '../knowledge/engine';
 import { format } from 'date-fns';
 
 export interface HubTelemetry {
@@ -39,6 +40,11 @@ export interface HubTelemetry {
     printersMaintenance: number;
     activeOrders3D: number;
     notesCount: number;
+  };
+  knowledge: {
+    blocksCount: number;
+    topicsCount: number;
+    linksCount: number;
   };
 }
 
@@ -109,6 +115,9 @@ export const readHubTelemetry = (): HubTelemetry => {
   const printersMaintenance = brain.printers.filter((p) => p.status === 'maintenance').length;
   const activeOrders3D = brain.orders3d.filter((o) => o.stage !== 'listo').length;
 
+  // 4. Knowledge Graph telemetry
+  const knowledge = loadKnowledgeState();
+
   return {
     calendar: {
       streak: streakStats.currentStreak,
@@ -136,6 +145,11 @@ export const readHubTelemetry = (): HubTelemetry => {
       printersMaintenance,
       activeOrders3D,
       notesCount: brain.notes.length
+    },
+    knowledge: {
+      blocksCount: knowledge.blocks.length,
+      topicsCount: knowledge.topics.length,
+      linksCount: knowledge.links.length
     }
   };
 };
@@ -146,7 +160,8 @@ const ALL_JARVIS_KEYS = [
   'jarvis_daily_templates_v1',
   'jarvis_micro_habits_v1',
   'jarvis_finanzas_state_v1',
-  'jarvis_cerebro_state_v1'
+  'jarvis_cerebro_state_v1',
+  KNOWLEDGE_STORAGE_KEY
 ];
 
 export const exportMasterJarvisBackup = () => {

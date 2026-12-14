@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { HubTelemetry } from '../utils/unifiedStorage';
 import {
   CalendarCheck,
@@ -14,16 +14,20 @@ import {
   Upload,
   Sparkles,
   CheckCircle2,
-  PiggyBank
+  PiggyBank,
+  Zap,
+  Link2
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 
-export type HubModule = 'lobby' | 'calendario' | 'finanzas' | 'cerebro';
+export type HubModule = 'lobby' | 'dump' | 'calendario' | 'finanzas' | 'cerebro';
 
 interface LobbyHomeProps {
   telemetry: HubTelemetry;
   onSelectModule: (mod: HubModule) => void;
+  onQuickDump: (text: string) => void;
+  onOpenExplorer: () => void;
   onExportMaster: () => void;
   onImportMaster: (e: React.ChangeEvent<HTMLInputElement>) => void;
 }
@@ -31,9 +35,14 @@ interface LobbyHomeProps {
 export const LobbyHome: React.FC<LobbyHomeProps> = ({
   telemetry,
   onSelectModule,
+  onQuickDump,
+  onOpenExplorer,
   onExportMaster,
   onImportMaster
 }) => {
+  const [quickText, setQuickText] = useState('');
+  const [savedPing, setSavedPing] = useState(false);
+
   const hour = new Date().getHours();
   const greeting =
     hour < 12 ? 'Buenos días' : hour < 20 ? 'Buenas tardes' : 'Buenas noches';
@@ -45,8 +54,17 @@ export const LobbyHome: React.FC<LobbyHomeProps> = ({
       ? Math.round((telemetry.calendar.mandatoryDone / telemetry.calendar.mandatoryTotal) * 100)
       : 0;
 
+  const handleQuickSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!quickText.trim()) return;
+    onQuickDump(quickText.trim());
+    setQuickText('');
+    setSavedPing(true);
+    setTimeout(() => setSavedPing(false), 2000);
+  };
+
   return (
-    <div className="w-full max-w-6xl mx-auto px-3 sm:px-6 py-5 sm:py-8 flex flex-col gap-6 animate-fadeIn">
+    <div className="w-full max-w-6xl mx-auto px-3 sm:px-6 py-5 sm:py-8 flex flex-col gap-5 animate-fadeIn">
       {/* Hero Banner */}
       <section className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-900 to-cyan-950/50 border-2 border-slate-800 rounded-[2rem] p-5 sm:p-7 shadow-2xl">
         <div className="absolute -right-12 -top-12 w-56 h-56 bg-cyan-500/15 rounded-full blur-3xl pointer-events-none" />
@@ -79,7 +97,7 @@ export const LobbyHome: React.FC<LobbyHomeProps> = ({
               type="button"
               onClick={onExportMaster}
               className="duo-btn-cyan text-slate-950 text-xs font-black px-3.5 py-2.5 rounded-2xl flex items-center gap-1.5 active:scale-95"
-              title="Descarga UN solo JSON con Calendario + Finanzas + Cerebro"
+              title="Descarga UN solo JSON con Dump + Calendario + Finanzas + Cerebro"
             >
               <Download className="w-4 h-4 stroke-[2.5]" />
               <span>Backup Total</span>
@@ -87,7 +105,7 @@ export const LobbyHome: React.FC<LobbyHomeProps> = ({
 
             <label
               className="px-3.5 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border-2 border-slate-700 text-slate-200 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all"
-              title="Restaura Calendario + Finanzas + Cerebro desde un Backup Total"
+              title="Restaura todos los módulos desde un Backup Total"
             >
               <Upload className="w-4 h-4 text-indigo-400" />
               <span>Restaurar</span>
@@ -95,6 +113,57 @@ export const LobbyHome: React.FC<LobbyHomeProps> = ({
             </label>
           </div>
         </div>
+      </section>
+
+      {/* QUICK DUMP CAPTURE BAR + KNOWLEDGE GRAPH SUMMARY */}
+      <section className="bg-slate-900/90 border-2 border-cyan-500/35 rounded-3xl p-4 shadow-xl flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-2">
+            <Zap className="w-4 h-4 text-cyan-400" />
+            <span className="text-xs font-black uppercase tracking-wider text-white">
+              Captura Rápida al Dump
+            </span>
+            <span className="text-[11px] font-mono font-bold text-slate-400">
+              ({telemetry.knowledge.blocksCount} bloques • {telemetry.knowledge.topicsCount} temas •{' '}
+              {telemetry.knowledge.linksCount} vínculos)
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onOpenExplorer}
+              className="text-[11px] font-black text-indigo-300 bg-indigo-950/70 hover:bg-indigo-900/70 border border-indigo-700/60 px-2.5 py-1 rounded-xl flex items-center gap-1"
+            >
+              <Link2 className="w-3.5 h-3.5" />
+              <span>Explorar Backlinks</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onSelectModule('dump')}
+              className="text-[11px] font-black text-cyan-300 hover:underline flex items-center gap-1"
+            >
+              <span>Abrir Dump completo →</span>
+            </button>
+          </div>
+        </div>
+
+        <form onSubmit={handleQuickSubmit} className="flex items-center gap-2">
+          <input
+            type="text"
+            value={quickText}
+            onChange={(e) => setQuickText(e.target.value)}
+            placeholder="Descargá una idea, gasto o pendiente y apretá Enter (auto-detecta #Hi, @Lobsan, #Sendbox, #AM1...)"
+            className="flex-1 bg-slate-950 border-2 border-slate-800 focus:border-cyan-400 rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-white placeholder:text-slate-600 outline-none"
+          />
+          <button
+            type="submit"
+            disabled={!quickText.trim()}
+            className="duo-btn-cyan disabled:opacity-40 text-slate-950 font-black px-4 py-2.5 rounded-2xl text-xs shrink-0 active:scale-95"
+          >
+            {savedPing ? '✓ Guardado' : 'Guardar'}
+          </button>
+        </form>
       </section>
 
       {/* 3 LIVE MODULE CARDS */}
@@ -125,7 +194,6 @@ export const LobbyHome: React.FC<LobbyHomeProps> = ({
               </p>
             </div>
 
-            {/* Live Progress */}
             <div className="bg-slate-950/70 border border-slate-800 rounded-2xl p-3 space-y-2">
               <div className="flex items-center justify-between text-xs font-extrabold">
                 <span className="text-slate-400">Obligatorias hoy</span>
@@ -256,7 +324,7 @@ export const LobbyHome: React.FC<LobbyHomeProps> = ({
             <div>
               <h2 className="text-lg font-black text-white">Cerebro & Granja 3D</h2>
               <p className="text-xs text-slate-400 font-semibold mt-0.5">
-                Brain Dump, Matriz de Acción, Notas y tus 4 impresoras 3D
+                Matriz de Acción, Notas y tus 4 impresoras 3D
               </p>
             </div>
 
@@ -294,11 +362,10 @@ export const LobbyHome: React.FC<LobbyHomeProps> = ({
         </div>
       </section>
 
-      {/* Footer note */}
       <footer className="text-center text-xs text-slate-500 font-bold flex items-center justify-center gap-1.5 pt-2">
         <CheckCircle2 className="w-4 h-4 text-cyan-500" />
         <span>
-          Jarvis OS Unificado • Todos los módulos comparten el mismo navegador y el Backup Total JSON
+          Jarvis OS Unificado • Dump por Bloques + Backlinks Bidireccionales + Backup Total JSON
         </span>
       </footer>
     </div>
