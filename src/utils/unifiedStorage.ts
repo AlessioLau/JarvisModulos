@@ -12,6 +12,11 @@ import { convertAmount, formatMoney } from '../../ModuloFinanzas/src/utils/curre
 import { loadBrainState } from '../../ModuloCerebro/src/utils/storage';
 import { HEALTH_STORAGE_KEY, loadHealthState } from '../../ModuloSalud/src/storage';
 import { DayOfWeekKey } from '../../ModuloSalud/src/types';
+import {
+  FACU_STORAGE_KEY,
+  calculateCareerAverage,
+  loadFacuState
+} from '../../ModuloFacu/src/storage';
 import { KNOWLEDGE_STORAGE_KEY, loadKnowledgeState } from '../knowledge/engine';
 import {
   HUB_EXTRAS_STORAGE_KEY,
@@ -60,10 +65,15 @@ export interface HubTelemetry {
     lowDoseAlerts: number;
     pendingAppointments: number;
   };
+  facu: {
+    subjectsCount: number;
+    approvedCount: number;
+    finalCount: number;
+    average: number | null;
+    nextExamText: string | null;
+  };
   extras: {
     focusMinutesToday: number;
-    subjectsCount: number;
-    nextExamText: string | null;
   };
 }
 
@@ -153,10 +163,15 @@ export const readHubTelemetry = (): HubTelemetry => {
   const focusTotals = getTodayFocusTotals(extras.focusSessions);
   const focusMinutesToday = Object.values(focusTotals).reduce((a, b) => a + b, 0);
 
+  const facu = loadFacuState();
+  const facuAvg = calculateCareerAverage(facu.subjects);
+  const approvedCount = facu.subjects.filter((s) => s.status === 'aprobada').length;
+  const finalCount = facu.subjects.filter((s) => s.status === 'final').length;
+
   const todayDate = new Date();
   let nextExamText: string | null = null;
   let minDays = Number.POSITIVE_INFINITY;
-  for (const sub of extras.facuSubjects) {
+  for (const sub of facu.subjects) {
     if (sub.status === 'aprobada' || !sub.nextExamDate) continue;
     try {
       const diff = differenceInCalendarDays(parseISO(sub.nextExamDate), todayDate);
@@ -209,10 +224,15 @@ export const readHubTelemetry = (): HubTelemetry => {
       lowDoseAlerts,
       pendingAppointments
     },
-    extras: {
-      focusMinutesToday,
-      subjectsCount: extras.facuSubjects.length,
+    facu: {
+      subjectsCount: facu.subjects.length,
+      approvedCount,
+      finalCount,
+      average: facuAvg.avg,
       nextExamText
+    },
+    extras: {
+      focusMinutesToday
     }
   };
 };
@@ -226,6 +246,7 @@ const ALL_JARVIS_KEYS = [
   'jarvis_cerebro_state_v1',
   KNOWLEDGE_STORAGE_KEY,
   HEALTH_STORAGE_KEY,
+  FACU_STORAGE_KEY,
   HUB_EXTRAS_STORAGE_KEY
 ];
 

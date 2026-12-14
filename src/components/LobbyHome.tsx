@@ -30,7 +30,14 @@ import {
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 
-export type HubModule = 'lobby' | 'dump' | 'calendario' | 'finanzas' | 'cerebro' | 'salud';
+export type HubModule =
+  | 'lobby'
+  | 'dump'
+  | 'calendario'
+  | 'finanzas'
+  | 'cerebro'
+  | 'salud'
+  | 'facu';
 
 interface LobbyHomeProps {
   telemetry: HubTelemetry;
@@ -42,7 +49,6 @@ interface LobbyHomeProps {
   onQuickDump: (text: string) => void;
   onOpenExplorer: () => void;
   onOpenFocusTimer: () => void;
-  onOpenFacu: () => void;
   onExportMaster: () => void;
   onImportMaster: (e: React.ChangeEvent<HTMLInputElement>) => void;
 }
@@ -57,7 +63,6 @@ export const LobbyHome: React.FC<LobbyHomeProps> = ({
   onQuickDump,
   onOpenExplorer,
   onOpenFocusTimer,
-  onOpenFacu,
   onExportMaster,
   onImportMaster
 }) => {
@@ -231,50 +236,30 @@ export const LobbyHome: React.FC<LobbyHomeProps> = ({
           )}
         </div>
 
-        {/* Quick Tools: Focus Timer + Facu */}
-        <div className="lg:col-span-4 grid grid-cols-2 lg:grid-cols-1 gap-3">
+        {/* Quick Tool: Focus Timer + Lavadora */}
+        <div className="lg:col-span-4 flex">
           <button
             type="button"
             onClick={onOpenFocusTimer}
-            className="duo-card p-3.5 bg-gradient-to-r from-slate-900 to-indigo-950/50 border-indigo-500/40 hover:border-indigo-400 flex items-center justify-between gap-2 text-left"
+            className="w-full duo-card p-4 bg-gradient-to-br from-slate-900 to-indigo-950/50 border-indigo-500/40 hover:border-indigo-400 flex items-center justify-between gap-3 text-left"
           >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-indigo-500/20 border border-indigo-500/50 text-indigo-300 flex items-center justify-center shrink-0">
-                <Timer className="w-4 h-4" />
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-11 h-11 rounded-2xl bg-indigo-500/20 border border-indigo-500/50 text-indigo-300 flex items-center justify-center shrink-0">
+                <Timer className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <span className="text-xs font-black text-white block truncate">
-                  Foco + Lavadora 🌀
+                <span className="text-sm font-black text-white block truncate">
+                  Timer de Foco + Lavadora 🌀
                 </span>
-                <span className="text-[10px] font-bold text-indigo-300">
-                  Hoy: {(telemetry.extras.focusMinutesToday / 60).toFixed(1)} hs
+                <span className="text-xs font-bold text-indigo-300 block">
+                  Hoy: {(telemetry.extras.focusMinutesToday / 60).toFixed(1)} hs registradas
+                </span>
+                <span className="text-[10px] font-semibold text-slate-400">
+                  Ruido blanco offline • Acredita Estudio automático
                 </span>
               </div>
             </div>
             <ArrowRight className="w-4 h-4 text-indigo-400 shrink-0" />
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenFacu}
-            className="duo-card p-3.5 bg-gradient-to-r from-slate-900 to-violet-950/50 border-violet-500/40 hover:border-violet-400 flex items-center justify-between gap-2 text-left"
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-violet-500/20 border border-violet-500/50 text-violet-300 flex items-center justify-center shrink-0">
-                <GraduationCap className="w-4 h-4" />
-              </div>
-              <div className="min-w-0">
-                <span className="text-xs font-black text-white block truncate">
-                  Facu Tracker ({telemetry.extras.subjectsCount})
-                </span>
-                <span className="text-[10px] font-bold text-violet-300 truncate block">
-                  {telemetry.extras.nextExamText
-                    ? `Próx: ${telemetry.extras.nextExamText}`
-                    : 'Ver clases y finales'}
-                </span>
-              </div>
-            </div>
-            <ArrowRight className="w-4 h-4 text-violet-400 shrink-0" />
           </button>
         </div>
       </section>
@@ -330,8 +315,8 @@ export const LobbyHome: React.FC<LobbyHomeProps> = ({
         </form>
       </section>
 
-      {/* 4 LIVE MODULE CARDS */}
-      <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
+      {/* 5 LIVE MODULE CARDS */}
+      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
         {/* MODULE 1: CALENDARIO / RUTINA */}
         <div
           onClick={() => onSelectModule('calendario')}
@@ -579,6 +564,62 @@ export const LobbyHome: React.FC<LobbyHomeProps> = ({
             className="w-full bg-teal-500 hover:bg-teal-400 text-slate-950 font-black py-2.5 rounded-2xl text-xs flex items-center justify-center gap-1.5 shadow-[0_4px_0_0_#0f766e] active:translate-y-0.5 transition-all"
           >
             <span>Abrir Salud & Comidas</span>
+            <ArrowRight className="w-4 h-4 stroke-[3]" />
+          </button>
+        </div>
+
+        {/* MODULE 5: FACULTAD */}
+        <div
+          onClick={() => onSelectModule('facu')}
+          className="duo-card group cursor-pointer p-5 bg-gradient-to-b from-slate-900/95 to-violet-950/25 border-violet-500/40 hover:border-violet-400 flex flex-col justify-between gap-4"
+        >
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <div className="w-12 h-12 rounded-2xl bg-violet-500/20 border border-violet-500/50 text-violet-300 flex items-center justify-center group-hover:scale-105 transition-transform">
+                <GraduationCap className="w-6 h-6" />
+              </div>
+
+              {telemetry.facu.nextExamText ? (
+                <span className="text-[11px] font-mono font-black px-2.5 py-1 rounded-xl bg-amber-950/80 text-amber-300 border border-amber-700/60">
+                  📅 {telemetry.facu.nextExamText}
+                </span>
+              ) : (
+                <span className="text-[11px] font-mono font-black px-2.5 py-1 rounded-xl bg-violet-950/80 text-violet-300 border border-violet-700/60">
+                  {telemetry.facu.subjectsCount} mat.
+                </span>
+              )}
+            </div>
+
+            <div>
+              <h2 className="text-lg font-black text-white">Facultad</h2>
+              <p className="text-xs text-slate-400 font-semibold mt-0.5">
+                Materias, clases vistas, parciales, horarios y promedio
+              </p>
+            </div>
+
+            <div className="bg-slate-950/70 border border-slate-800 rounded-2xl p-3 space-y-1.5">
+              <div className="flex items-center justify-between text-xs font-extrabold">
+                <span className="text-slate-400">Promedio general</span>
+                <span className="font-mono text-cyan-300">
+                  {telemetry.facu.average !== null ? telemetry.facu.average : '—'}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-[11px] font-bold pt-1 border-t border-slate-800/80">
+                <span className="text-amber-300">
+                  {telemetry.facu.finalCount} para final
+                </span>
+                <span className="text-emerald-400">
+                  {telemetry.facu.approvedCount} aprobadas
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="w-full duo-btn-purple text-white font-black py-2.5 rounded-2xl text-xs flex items-center justify-center gap-1.5"
+          >
+            <span>Abrir Facultad</span>
             <ArrowRight className="w-4 h-4 stroke-[3]" />
           </button>
         </div>

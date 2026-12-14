@@ -6,7 +6,8 @@ export default {
     "./ModuloCalendario/src/**/*.{js,ts,jsx,tsx}",
     "./ModuloFinanzas/src/**/*.{js,ts,jsx,tsx}",
     "./ModuloCerebro/src/**/*.{js,ts,jsx,tsx}",
-    "./ModuloSalud/src/**/*.{js,ts,jsx,tsx}"
+    "./ModuloSalud/src/**/*.{js,ts,jsx,tsx}",
+    "./ModuloFacu/src/**/*.{js,ts,jsx,tsx}"
   ],
   theme: {
     extend: {

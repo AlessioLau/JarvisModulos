@@ -5,7 +5,6 @@ import { DumpStreamView } from './components/DumpStreamView';
 import { ContextBacklinksDrawer, ContextFocus } from './components/ContextBacklinksDrawer';
 import { QuickExpenseFromDumpModal, TopicModal } from './components/KnowledgeModals';
 import { FocusTimerWidget } from './components/FocusTimerWidget';
-import { FacuModal } from './components/FacuModal';
 import {
   exportMasterJarvisBackup,
   HubTelemetry,
@@ -47,11 +46,15 @@ const CalendarioApp = lazy(() => import('../ModuloCalendario/src/App'));
 const FinanzasApp = lazy(() => import('../ModuloFinanzas/src/App'));
 const CerebroApp = lazy(() => import('../ModuloCerebro/src/App'));
 const SaludApp = lazy(() => import('../ModuloSalud/src/App'));
+const FacuApp = lazy(() => import('../ModuloFacu/src/App'));
 
 export function App() {
   const [activeModule, setActiveModule] = useState<HubModule>(() => {
     const saved = localStorage.getItem('jarvis_hub_active_module') as HubModule | null;
-    if (saved && ['lobby', 'dump', 'calendario', 'finanzas', 'cerebro', 'salud'].includes(saved)) {
+    if (
+      saved &&
+      ['lobby', 'dump', 'calendario', 'finanzas', 'cerebro', 'salud', 'facu'].includes(saved)
+    ) {
       return saved;
     }
     return 'lobby';
@@ -69,7 +72,6 @@ export function App() {
   const [editingTopic, setEditingTopic] = useState<JarvisTopic | null>(null);
   const [expenseBlock, setExpenseBlock] = useState<DumpBlock | null>(null);
   const [focusOpen, setFocusOpen] = useState(false);
-  const [facuOpen, setFacuOpen] = useState(false);
 
   const todayKey = format(new Date(), 'yyyy-MM-dd');
 
@@ -407,6 +409,13 @@ export function App() {
       shortLabel: 'Salud',
       icon: <Utensils className="w-4 h-4" />,
       activeClass: 'bg-teal-500 text-slate-950 shadow-duo-emerald'
+    },
+    {
+      id: 'facu',
+      label: 'Facu',
+      shortLabel: 'Facu',
+      icon: <GraduationCap className="w-4 h-4" />,
+      activeClass: 'bg-violet-500 text-white shadow-duo-purple'
     }
   ];
 
@@ -453,7 +462,7 @@ export function App() {
             })}
           </div>
 
-          {/* Right Global Tools: Focus Timer, Facu, Connections Explorer + Master Backup */}
+          {/* Right Global Tools: Focus Timer, Connections Explorer + Master Backup */}
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             <button
               type="button"
@@ -467,16 +476,6 @@ export function App() {
             >
               <Timer className="w-3.5 h-3.5" />
               <span className="hidden lg:inline">Foco</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setFacuOpen(true)}
-              className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-xl bg-violet-950/70 hover:bg-violet-900/80 border border-violet-700/60 text-[11px] font-black text-violet-300 transition-colors"
-              title="Tracker de Facultad (materias, clases y finales)"
-            >
-              <GraduationCap className="w-3.5 h-3.5" />
-              <span className="hidden lg:inline">Facu</span>
             </button>
 
             <button
@@ -532,7 +531,6 @@ export function App() {
               onQuickDump={(txt) => handleAddSingleBlock(txt, false)}
               onOpenExplorer={() => openContextDrawer(null)}
               onOpenFocusTimer={() => setFocusOpen(true)}
-              onOpenFacu={() => setFacuOpen(true)}
               onExportMaster={exportMasterJarvisBackup}
               onImportMaster={handleImportMaster}
             />
@@ -564,6 +562,7 @@ export function App() {
           {activeModule === 'finanzas' && <FinanzasApp />}
           {activeModule === 'cerebro' && <CerebroApp />}
           {activeModule === 'salud' && <SaludApp />}
+          {activeModule === 'facu' && <FacuApp />}
         </Suspense>
       </div>
 
@@ -580,16 +579,6 @@ export function App() {
           }))
         }
         onCalendarCredited={() => setReloadNonce((n) => n + 1)}
-      />
-
-      {/* Facu Subjects & Exams Modal */}
-      <FacuModal
-        isOpen={facuOpen}
-        onClose={() => setFacuOpen(false)}
-        subjects={extras.facuSubjects}
-        onUpdateSubjects={(nextSubjects) =>
-          updateExtras((prev) => ({ ...prev, facuSubjects: nextSubjects }))
-        }
       />
 
       {/* Global Bidirectional Context & Backlinks Drawer */}

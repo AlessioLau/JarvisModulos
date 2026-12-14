@@ -21,6 +21,7 @@
     "ModuloCalendario/src",
     "ModuloFinanzas/src",
     "ModuloCerebro/src",
-    "ModuloSalud/src"
+    "ModuloSalud/src",
+    "ModuloFacu/src"
   ]
 }
