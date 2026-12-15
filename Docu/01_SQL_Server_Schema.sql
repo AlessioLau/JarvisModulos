@@ -388,7 +388,46 @@ CREATE TABLE FocusSession (
 );
 
 /* ----------------------------------------------------------------------------
-   7. LOG DE AUDITORÍA DE TELEGRAM (Evita procesar 2 veces el mismo UpdateId)
+   7. MÓDULO LABURO (CLIENTES, PROYECTOS & TICKETS / ENTREGABLES)
+   ---------------------------------------------------------------------------- */
+CREATE TABLE WorkClient (
+    ClientId     NVARCHAR(64)  NOT NULL PRIMARY KEY,
+    UserId       NVARCHAR(64)  NOT NULL FOREIGN KEY REFERENCES JarvisUser(UserId),
+    Name         NVARCHAR(120) NOT NULL, -- ej. Sendbox, Coopta, Heladería
+    ColorHex     NVARCHAR(16)  NOT NULL DEFAULT '#38bdf8',
+    ContactsJson NVARCHAR(MAX) NOT NULL DEFAULT '[]', -- [{"name":"Thiago","role":"Dev"},{"name":"Ana","role":"Back"}]
+    Notes        NVARCHAR(MAX) NULL
+);
+
+CREATE TABLE WorkProject (
+    ProjectId   NVARCHAR(64)  NOT NULL PRIMARY KEY,
+    UserId      NVARCHAR(64)  NOT NULL FOREIGN KEY REFERENCES JarvisUser(UserId),
+    ClientId    NVARCHAR(64)  NOT NULL FOREIGN KEY REFERENCES WorkClient(ClientId) ON DELETE CASCADE,
+    Name        NVARCHAR(160) NOT NULL, -- ej. Autogestión Bultos, API Picking
+    Stage       NVARCHAR(25)  NOT NULL DEFAULT 'desarrollo', -- analisis | desarrollo | testing | bloqueado | produccion
+    Stack       NVARCHAR(120) NULL,     -- ej. GeneXus + SQL Server
+    BudgetArs   DECIMAL(18,2) NULL,
+    BudgetUsd   DECIMAL(18,2) NULL,
+    HoursLogged DECIMAL(10,2) NOT NULL DEFAULT 0,
+    LinksJson   NVARCHAR(MAX) NOT NULL DEFAULT '[]', -- [{"label":"Diccionario datos","url":"..."}]
+    Notes       NVARCHAR(MAX) NULL,
+    UpdatedAt   DATETIME2     NOT NULL DEFAULT SYSUTCDATETIME()
+);
+
+CREATE TABLE WorkDeliverable (
+    DeliverableId NVARCHAR(64)  NOT NULL PRIMARY KEY,
+    UserId        NVARCHAR(64)  NOT NULL FOREIGN KEY REFERENCES JarvisUser(UserId),
+    ProjectId     NVARCHAR(64)  NOT NULL FOREIGN KEY REFERENCES WorkProject(ProjectId) ON DELETE CASCADE,
+    Title         NVARCHAR(250) NOT NULL,
+    Status        NVARCHAR(20)  NOT NULL DEFAULT 'pendiente', -- pendiente | en_curso | esperando | listo
+    WaitingOn     NVARCHAR(80)  NULL,     -- ej. Ana, Cliente
+    DueDate       DATE          NULL,
+    LinkedTaskId  NVARCHAR(64)  NULL,
+    CreatedAt     DATETIME2     NOT NULL DEFAULT SYSUTCDATETIME()
+);
+
+/* ----------------------------------------------------------------------------
+   8. LOG DE AUDITORÍA DE TELEGRAM (Evita procesar 2 veces el mismo UpdateId)
    ---------------------------------------------------------------------------- */
 CREATE TABLE TelegramWebhookLog (
     TelegramUpdateId BIGINT        NOT NULL PRIMARY KEY,

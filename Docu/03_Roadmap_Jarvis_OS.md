@@ -50,7 +50,11 @@ Documento vivo con el historial completo de todo lo construido hasta hoy en **Ja
 
 ## 🔜 PENDIENTES (Hoja de Ruta Próximas Fases)
 
-### Fase 6 — Pulido Front-End & UX Avanzada *(se puede hacer 100% en React antes del back)*
+### Fase 6 — Nuevo Módulo `ModuloLaburo` + Pulido Front-End *(se puede hacer 100% en React antes del back)*
+- [ ] **Nuevo Módulo `ModuloLaburo` (Proyectos & Clientes de Desarrollo):**
+  - Vista agrupada por **Cliente** (ej. `Sendbox`, `Coopta`, `Heladería`, `OLUA / Propios`) con contactos/equipo (`Thiago`, `Ana`, etc.).
+  - **Proyectos por cliente** con estado (`Análisis` / `En desarrollo` / `Testing / QA` / `Bloqueado` / `Producción`), ambiente/stack (GeneXus, SQL Server, React, VPS), links rápidos (repo, diccionario de datos, entorno test/prod) y barra de avance.
+  - **Tickets / Entregables por proyecto** con persona bloqueante (*"Esperando a Ana"*), fecha objetivo, registro de horas trabajadas y botón **📅 "+ A Rutina hoy"** / **🧠 "+ A Cerebro"** (y conexión directa con el Timer de Foco en categoría `Laburo` y presupuesto/cobro en `Finanzas`).
 - [ ] **Modo Privacidad (`👁️` en la barra superior):** difuminar/ocultar todos los montos en ARS/USD (Lobby, Finanzas, Deudas, Créditos) con 1 clic para abrir Jarvis en público.
 - [ ] **Command Palette global (`Ctrl+K`):** buscador universal para saltar a cualquier materia, tarea, gasto, cliente 3D o bloque y disparar acciones rápidas (`> gasto`, `> lavadora`, `> +1 clase`).
 - [ ] **Extender Backlinks (`ContextBacklinksDrawer`) a `ModuloSalud` y `ModuloFacu`:** que al tocar `#AM1`, `#ACO` o `#Salud` muestre también clases vistas, notas, exámenes, turnos y compras vinculadas.
