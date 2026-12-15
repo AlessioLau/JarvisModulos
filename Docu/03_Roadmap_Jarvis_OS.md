@@ -38,7 +38,7 @@ Documento vivo con el historial completo de todo lo construido hasta hoy en **Ja
 - [x] **🔗 Drawer Global de Backlinks (`Conexiones`):** vista bidireccional de menciones, tareas, tarjetas, gastos (con impacto neto ARS/USD), pedidos 3D y notas.
 - [x] **`ModuloSalud`:** Almanaque semanal de comidas (Lun–Dom + favoritos), Lista de Compras inteligente conectada a Finanzas en 1 clic, control de medicación/vacuna con alerta de dosis bajas y turnos médicos.
 - [x] **`ModuloFacu`:** Materias con estado (`Cursando`/`Regular`/`Final`/`Aprobada`), clases vistas, notas de parciales/TPs/finales, links de apuntes, correlativas, grilla semanal de horarios, cuenta regresiva de exámenes, botón **"+ A Rutina hoy"** y cálculo de promedio/avance de carrera.
-- [x] **⏱️ Timer de Foco + Ruido de Lavadora (Offline):** Cronómetro/Pomodoro por categoría que acredita horas de Estudio automáticamente en `ModuloCalendario` + sintetizador Web Audio API (**🌀 Lavadora** y **🌧️ Lluvia**) sin internet.
+- [x] **⏱️ Timer de Foco + Ruido de Lavadora (Offline):** Cronómetro/Pomodoro por categoría que acredita horas de Estudio automáticamente en `ModuloCalendario`, **persistencia diaria en vivo** (`jarvis_focus_live_v1`) con cierre automático al cambiar de día, pestaña **`📊 Por Día`** con historial diario por categoría + sintetizador Web Audio API (**🌀 Lavadora** y **🌧️ Lluvia**) sin internet.
 - [x] **Backup Total JSON:** Exporta/importa todas las 9 llaves de `localStorage` en un único archivo.
 
 ### Fase 5 — Vínculo Bidireccional `Rutina ↔ Cerebro`

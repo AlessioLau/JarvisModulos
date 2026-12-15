@@ -1,0 +1,129 @@
+# 📘 Registro Técnico de Cambios — Lógica y Código Paso a Paso
+
+Este documento funciona como **bitácora viva de ingeniería** de Jarvis OS. Cada vez que se agrega o modifica una funcionalidad, acá queda explicado:
+1. **Qué resuelve en la lógica del negocio.**
+2. **Qué archivos y variables de estado toca.**
+3. **Cómo funciona el código por detrás (explicado para aprender React + TypeScript).**
+
+---
+
+## 1. Persistencia Diaria e Historial por Día en el Timer de Foco (`FocusTimerWidget`)
+
+**Archivos modificados:**
+- [FocusTimerWidget.tsx](file:///c:/Lua/Programacion/ModulosJarvis/src/components/FocusTimerWidget.tsx)
+- [App.tsx](file:///c:/Lua/Programacion/ModulosJarvis/src/App.tsx)
+
+### A. Qué problema resolvía la lógica
+Antes, `FocusSession` ya guardaba la fecha (`YYYY-MM-DD`) cuando apretabas **"Guardar"**, pero si recargabas la página o cerrabas la app a mitad de una sesión, el contador en curso (`elapsedSeconds`) volvía a `0`, y tampoco podías ver los días anteriores dentro del mismo modal.
+
+### B. Cómo funciona en el código (3 mecanismos)
+
+#### 1) Snapshot en vivo por fecha (`jarvis_focus_live_v1`)
+Definimos una interfaz (SDT) `LiveFocusSnapshot`:
+```ts
+interface LiveFocusSnapshot {
+  date: string;           // 'YYYY-MM-DD' del día al que pertenece este contador
+  category: FocusCategory;
+  timerMode: 'stopwatch' | 'countdown';
+  countdownTargetMin: number;
+  elapsedSeconds: number; // Segundos acumulados hasta el último guardado
+  running: boolean;       // Si estaba corriendo o en pausa
+  updatedAtMs: number;    // Timestamp exacto (Date.now()) de la última actualización
+}
+```
+- **Al montar el componente (`useState` con función inicializadora `() => { ... }`):**
+  - Lee `loadLiveFocusSnapshot()` una sola vez con `useRef` (para no releer `localStorage` en cada render).
+  - Verifica `isSameDaySnap = snap.date === todayStr`:
+    - **Si es el mismo día:** restaura categoría, modo y segundos. Si `snap.running === true`, calcula cuántos segundos reales pasaron mientras la pestaña estuvo cerrada (`Math.floor((Date.now() - snap.updatedAtMs) / 1000)`) y se los suma a `elapsedSeconds` (con tope en `countdownTargetMin * 60` si era bloque fijo).
+    - **Si cambió de día (`snap.date !== todayStr`):** arranca el reloj de hoy limpio en `00:00`.
+- **Al guardar cada cambio (`useEffect`):**
+  - Cada vez que cambia `elapsedSeconds`, `running`, `category`, `timerMode` o `countdownTargetMin`, escribe el snapshot actualizado en `localStorage.setItem('jarvis_focus_live_v1', ...)`.
+
+#### 2) Cierre automático al cambiar de día (Rollover nocturno)
+Un `useEffect` protegido por `rolledOverPrevDayRef` (para que corra solo 1 vez al abrir la app y no duplique sesiones) revisa:
+```ts
+if (snap && snap.date !== todayStr && snap.elapsedSeconds >= 60) {
+  onLogSession({
+    id: `foc-auto-${Date.now()}`,
+    date: snap.date, // ← queda guardado en la fecha de AYER, no en la de hoy
+    category: snap.category,
+    minutes: Math.round(snap.elapsedSeconds / 60),
+    note: 'Guardado automático al cambiar de día',
+    createdAt: new Date(snap.updatedAtMs).toISOString()
+  });
+}
+```
+
+#### 3) Pestaña `📊 Por Día` (`useMemo` + `Map`)
+En vez de recalcular la agrupación en cada segundo del cronómetro, `dailyHistory` usa **`useMemo(..., [sessions])`**: solo recalcula cuando guardás o borrás una sesión:
+- Recorre `sessions` y agrupa en un `Map<string, DaySummary>` por `session.date`.
+- Acumula `totalMinutes` del día y un diccionario `byCategory` (`estudio`, `laburo`, `proyectos`, `3d`, `chill`).
+- Ordena las fechas descendente (`b.date.localeCompare(a.date)`), de modo que `Hoy` y `Ayer` siempre aparecen arriba.
+- En `src/App.tsx`, pasamos el callback `onDeleteSession(sessionId)` que filtra `prev.focusSessions.filter((s) => s.id !== sessionId)` y guarda en `jarvis_hub_extras_v1`.
+
+---
+
+## 2. Vinculación Bidireccional `Rutina (Calendario) ↔ Cerebro` + Rollover y Elevación
+
+**Archivos modificados:**
+- [ModuloCalendario/src/types.ts](file:///c:/Lua/Programacion/ModulosJarvis/ModuloCalendario/src/types.ts) y [ModuloCalendario/src/utils/storage.ts](file:///c:/Lua/Programacion/ModulosJarvis/ModuloCalendario/src/utils/storage.ts)
+- [ModuloCalendario/src/components/TaskCard.tsx](file:///c:/Lua/Programacion/ModulosJarvis/ModuloCalendario/src/components/TaskCard.tsx), [DesktopDashboard.tsx](file:///c:/Lua/Programacion/ModulosJarvis/ModuloCalendario/src/components/DesktopDashboard.tsx), [ModuloCalendario/src/App.tsx](file:///c:/Lua/Programacion/ModulosJarvis/ModuloCalendario/src/App.tsx)
+- [ModuloCerebro/src/types.ts](file:///c:/Lua/Programacion/ModulosJarvis/ModuloCerebro/src/types.ts) y [ModuloCerebro/src/utils/storage.ts](file:///c:/Lua/Programacion/ModulosJarvis/ModuloCerebro/src/utils/storage.ts)
+- [ModuloCerebro/src/components/ActionBoard.tsx](file:///c:/Lua/Programacion/ModulosJarvis/ModuloCerebro/src/components/ActionBoard.tsx) y [ModuloCerebro/src/App.tsx](file:///c:/Lua/Programacion/ModulosJarvis/ModuloCerebro/src/App.tsx)
+
+### A. Qué campos nuevos se agregaron (SDTs)
+- En `Task` (`ModuloCalendario`):
+  - `rolledOverFrom?: string` — fecha original `YYYY-MM-DD` desde la primera vez que se arrastró.
+  - `rolloverCount?: number` — cuántas veces pasó de un día al siguiente (`1, 2, 3...`).
+  - `linkedCardId?: string` — puntero al `id` de la `BrainCard` en Cerebro.
+- En `DayRecord` (`ModuloCalendario`):
+  - `elevatedToBrain?: ElevatedBrainRecord[]` — historial de marcas de tareas que ese día se elevaron al Cerebro (`{ id, cardId, title, column, area, elevatedAt }`).
+- En `BrainCard` (`ModuloCerebro`):
+  - `linkedTaskId?: string` y `linkedTaskDate?: string` — punteros a la tarea de hoy en Calendario.
+  - `originDate?: string` — fecha desde donde fue elevada.
+
+### B. Cómo funciona cada proceso en el código
+
+#### 1) Rollover con marca de origen (`handleBringRolloverTasks`)
+Al tocar **"Traer"** pendientes del día anterior:
+```ts
+rolledOverFrom: t.rolledOverFrom || sourceDate,
+rolloverCount: (t.rolloverCount || 0) + 1
+```
+- **Truco importante:** usamos `t.rolledOverFrom || sourceDate` para **no pisar la fecha original** si una tarea se arrastra varios días seguidos.
+- En `TaskCard.tsx`, si `rolloverCount >= 2` cambia el badge a naranja (`Arrastrada 2d (13 dic)`); si es `1`, lo muestra en índigo (`Del 14 dic`).
+
+#### 2) Elevar de Rutina → Cerebro (`elevateTaskToBrain` + `handleElevateToBrain`)
+1. En `TaskCard.tsx`, un estado local `elevateMenuOpen` muestra los 4 botones de columna (`Urgente`, `Planificar`, `Delegar`, `Recordar`).
+2. Al elegir una columna, `elevateTaskToBrain(task, column, selectedDateStr)`:
+   - Lee `jarvis_cerebro_state_v1` directo desde `localStorage` (así `ModuloCalendario` no depende de importar código de `ModuloCerebro`).
+   - **Verificación anti-duplicados:** si `task.linkedCardId` ya existe en `brain.cards`, actualiza esa misma tarjeta y le limpia `linkedTaskId`/`linkedTaskDate`; si no existe, crea una nueva `BrainCard` copiando `title`, `description`, `area` y `subtasks`.
+3. En `ModuloCalendario/src/App.tsx`, `persistCurrentRecord`:
+   - **Saca la tarea** de `currentRecord.tasks` (`filter(t => t.id !== task.id)`) para que no bloquee tus recompensas ni ensucie la racha.
+   - **Agrega la marca** a `currentRecord.elevatedToBrain`, que se renderiza en una franja violeta tanto en móvil como en PC (y se preserva incluso si tocás *"Sincronizar rutina fija"*).
+
+#### 3) Enviar de Cerebro → Rutina Hoy (`sendBrainCardToCalendarToday`)
+1. En `ActionBoard.tsx`, `sendPickerCardId` abre un mini selector inline (`✨ Opcional` vs `🛡️ Obligatoria`).
+2. `sendBrainCardToCalendarToday(card, category)` lee `jarvis_daily_records_v1`:
+   - Si el registro de hoy todavía no existía, lo genera desde `jarvis_daily_templates_v1` y `jarvis_micro_habits_v1` para no sobrescribir tus hábitos fijos.
+   - **Verificación anti-duplicados:** revisa si ya hay una tarea con `t.linkedCardId === card.id`.
+   - Inserta la nueva tarea con `isOneOff: true`, `linkedCardId: card.id` y las subtareas clonadas, y llama a `recalcDayRecord(...)` para recalcular `allMandatoryCount` y `unlockedRewards`.
+3. Guarda `linkedTaskId` y `linkedTaskDate` en la `BrainCard` para mostrar el badge **`📅 En Hoy`**.
+
+#### 4) Sincronización viva de estado y subtareas
+- En `ModuloCalendario`: `handleToggleTask`, `handleToggleSubtask` y `handleUpdateCounter` llaman a `syncTaskStateToLinkedBrainCard(updatedTask)` → si tiene `linkedCardId`, actualiza `completed` y `subtasks` en `jarvis_cerebro_state_v1`.
+- En `ModuloCerebro`: `handleToggleCardComplete` y `handleToggleSubtask` llaman a `syncBrainCardToLinkedCalendarTask(updatedCard)` → si tiene `linkedTaskId` + `linkedTaskDate`, actualiza la tarea en `jarvis_daily_records_v1` y recalcula `recalcDayRecord(...)` (incluso destrabando recompensas si completaste la última obligatoria desde Cerebro).
+
+---
+
+## 3. Promoción de `ModuloFacu` a Módulo Completo en la Barra Principal
+
+**Archivos creados/modificados:**
+- [ModuloFacu/src/types.ts](file:///c:/Lua/Programacion/ModulosJarvis/ModuloFacu/src/types.ts), [storage.ts](file:///c:/Lua/Programacion/ModulosJarvis/ModuloFacu/src/storage.ts), [App.tsx](file:///c:/Lua/Programacion/ModulosJarvis/ModuloFacu/src/App.tsx)
+- [src/App.tsx](file:///c:/Lua/Programacion/ModulosJarvis/src/App.tsx), [LobbyHome.tsx](file:///c:/Lua/Programacion/ModulosJarvis/src/components/LobbyHome.tsx), [unifiedStorage.ts](file:///c:/Lua/Programacion/ModulosJarvis/src/utils/unifiedStorage.ts), [tsconfig.json](file:///c:/Lua/Programacion/ModulosJarvis/tsconfig.json), [tailwind.config.js](file:///c:/Lua/Programacion/ModulosJarvis/tailwind.config.js)
+
+### Lógica y decisiones clave en código
+- **Migración sin pérdida de datos (`loadFacuState`):** la primera vez que se abre `jarvis_facu_state_v1`, busca si el usuario tenía materias guardadas en el viejo `jarvis_hub_extras_v1.facuSubjects` y las migra automáticamente agregándoles `grades: []` y `links: []`.
+- **Cálculo de promedio (`calculateCareerAverage`):** recorre `grades` de todas las materias filtrando `score > 0` y redondea a 2 decimales (`Math.round((sum / count) * 100) / 100`).
+- **Cruce Facu → Calendario (`handlePushStudyTaskToCalendario`):** crea una tarea puntual (`area: 'facu'`) en el registro de hoy de `jarvis_daily_records_v1` verificando antes por título normalizado que no exista duplicada.
+- **Carga lazy + Backup Total:** se registró `FACU_STORAGE_KEY` en `ALL_JARVIS_KEYS` y `const FacuApp = lazy(() => import('../ModuloFacu/src/App'))` en `src/App.tsx`.
