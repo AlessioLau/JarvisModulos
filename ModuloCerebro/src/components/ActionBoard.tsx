@@ -13,8 +13,11 @@ import {
   User,
   CheckCircle2,
   ChevronRight,
-  ChevronLeft
+  ChevronLeft,
+  CalendarPlus,
+  CalendarCheck
 } from 'lucide-react';
+import { format } from 'date-fns';
 import { sound } from '../utils/sound';
 import { triggerBrainPop } from '../utils/confetti';
 
@@ -27,6 +30,7 @@ interface ActionBoardProps {
   onToggleComplete: (id: string) => void;
   onMoveColumn: (id: string, nextCol: BoardColumnId) => void;
   onToggleSubtask: (cardId: string, subId: string) => void;
+  onSendToToday: (card: BrainCard, category: 'optional' | 'mandatory') => void;
 }
 
 const COLUMN_ORDER: BoardColumnId[] = ['urgente', 'planificar', 'delegar', 'recordatorio'];
@@ -52,10 +56,13 @@ export const ActionBoard: React.FC<ActionBoardProps> = ({
   onDeleteCard,
   onToggleComplete,
   onMoveColumn,
-  onToggleSubtask
+  onToggleSubtask,
+  onSendToToday
 }) => {
   const [mobileCol, setMobileCol] = useState<BoardColumnId>('urgente');
   const [showCompleted, setShowCompleted] = useState(false);
+  const [sendPickerCardId, setSendPickerCardId] = useState<string | null>(null);
+  const todayStr = format(new Date(), 'yyyy-MM-dd');
 
   const activeCards = cards.filter((c) => !c.completed);
   const completedCards = cards.filter((c) => c.completed);
@@ -132,6 +139,25 @@ export const ActionBoard: React.FC<ActionBoardProps> = ({
                   📅 {card.dueDate}
                 </span>
               )}
+
+              {card.linkedTaskDate === todayStr && (
+                <span
+                  className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-cyan-950/90 text-cyan-300 border border-cyan-600/70 flex items-center gap-0.5"
+                  title="Sincronizada con tu Rutina de hoy"
+                >
+                  <CalendarCheck className="w-2.5 h-2.5" />
+                  <span>En Hoy</span>
+                </span>
+              )}
+
+              {card.originDate && card.linkedTaskDate !== todayStr && (
+                <span
+                  className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-purple-950/80 text-purple-300 border border-purple-700/60"
+                  title={`Elevada desde tu Rutina del ${card.originDate}`}
+                >
+                  ↑ Del {card.originDate.slice(5)}
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -204,6 +230,24 @@ export const ActionBoard: React.FC<ActionBoardProps> = ({
           </div>
 
           <div className="flex items-center gap-0.5">
+            {!card.completed && card.linkedTaskDate !== todayStr && (
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playClick();
+                  setSendPickerCardId((curr) => (curr === card.id ? null : card.id));
+                }}
+                className={`px-1.5 py-1 rounded-lg text-[10px] font-black flex items-center gap-0.5 transition-colors ${
+                  sendPickerCardId === card.id
+                    ? 'bg-cyan-500 text-slate-950'
+                    : 'bg-cyan-950/70 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-700/60'
+                }`}
+                title="Enviar esta tarjeta a tu Rutina de Hoy"
+              >
+                <CalendarPlus className="w-3 h-3" />
+                <span>Hoy</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -228,6 +272,37 @@ export const ActionBoard: React.FC<ActionBoardProps> = ({
             </button>
           </div>
         </div>
+
+        {/* Quick Picker: Send Card -> Today's Routine (Optional vs Mandatory) */}
+        {sendPickerCardId === card.id && !card.completed && (
+          <div className="pt-2 border-t border-cyan-500/30 flex items-center justify-between gap-1.5 flex-wrap animate-fadeIn">
+            <span className="text-[10px] font-black text-cyan-300">Mandar a Hoy como:</span>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playCheck();
+                  setSendPickerCardId(null);
+                  onSendToToday(card, 'optional');
+                }}
+                className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-purple-500/30 text-purple-200 border border-purple-600/60 text-[10px] font-black"
+              >
+                ✨ Opcional
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playCheck();
+                  setSendPickerCardId(null);
+                  onSendToToday(card, 'mandatory');
+                }}
+                className="px-2 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500 text-cyan-200 hover:text-slate-950 border border-cyan-500/60 text-[10px] font-black"
+              >
+                🛡️ Obligatoria
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     );
   };

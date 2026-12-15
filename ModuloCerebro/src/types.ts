@@ -19,6 +19,10 @@ export interface BrainCard {
   completed: boolean;
   subtasks?: SubItem[];
   createdAt: string;
+  // Bidirectional live link to ModuloCalendario
+  linkedTaskId?: string;
+  linkedTaskDate?: string; // YYYY-MM-DD
+  originDate?: string; // If elevated from a day in ModuloCalendario
 }
 
 export type PrinterStatus = 'printing' | 'idle' | 'maintenance';

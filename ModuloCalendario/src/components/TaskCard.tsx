@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Task } from '../types';
+import { BrainTargetColumn, Task } from '../types';
 import { TaskIcon } from './TaskIcon';
 import {
   Check,
@@ -13,11 +13,23 @@ import {
   Calendar,
   Pin,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  Brain,
+  History,
+  Link2
 } from 'lucide-react';
+import { format, parseISO } from 'date-fns';
+import { es } from 'date-fns/locale';
 import { sound } from '../utils/sound';
 import { triggerTaskCheckConfetti, triggerRewardUnlockConfetti } from '../utils/confetti';
 import { formatActiveDays, TASK_AREAS } from '../utils/storage';
+
+const BRAIN_COL_OPTIONS: { id: BrainTargetColumn; label: string; emoji: string; cls: string }[] = [
+  { id: 'urgente', label: 'Urgente', emoji: '🔥', cls: 'hover:bg-rose-500/20 hover:text-rose-300 border-rose-700/50' },
+  { id: 'planificar', label: 'Planificar', emoji: '📅', cls: 'hover:bg-cyan-500/20 hover:text-cyan-300 border-cyan-700/50' },
+  { id: 'delegar', label: 'Delegar', emoji: '🤝', cls: 'hover:bg-amber-500/20 hover:text-amber-300 border-amber-700/50' },
+  { id: 'recordatorio', label: 'Recordar', emoji: '🔔', cls: 'hover:bg-purple-500/20 hover:text-purple-300 border-purple-700/50' }
+];
 
 interface TaskCardProps {
   task: Task;
@@ -26,6 +38,7 @@ interface TaskCardProps {
   onUpdateCounter?: (taskId: string, newValue: number) => void;
   onDelete?: (taskId: string) => void;
   onEdit?: (task: Task) => void;
+  onElevateToBrain?: (task: Task, column: BrainTargetColumn) => void;
   rewardsUnlocked?: boolean;
   onClaimReward?: (taskId: string) => void;
 }
@@ -37,18 +50,30 @@ export const TaskCard: React.FC<TaskCardProps> = ({
   onUpdateCounter,
   onDelete,
   onEdit,
+  onElevateToBrain,
   rewardsUnlocked = true,
   onClaimReward
 }) => {
   const [shaking, setShaking] = useState(false);
   const [showLockedWarning, setShowLockedWarning] = useState(false);
   const [subtasksExpanded, setSubtasksExpanded] = useState(true);
+  const [elevateMenuOpen, setElevateMenuOpen] = useState(false);
 
   const isReward = task.category === 'reward';
   const isLocked = isReward && !rewardsUnlocked;
   const areaMeta = task.area ? TASK_AREAS[task.area] : undefined;
   const subtasks = task.subtasks || [];
   const completedSubtasks = subtasks.filter((s) => s.done).length;
+  const canElevate = Boolean(onElevateToBrain && !isReward && !task.completed);
+
+  let rolloverDateLabel: string | null = null;
+  if (task.rolledOverFrom) {
+    try {
+      rolloverDateLabel = format(parseISO(task.rolledOverFrom), 'd MMM', { locale: es });
+    } catch {
+      rolloverDateLabel = task.rolledOverFrom;
+    }
+  }
 
   const handleCardClick = () => {
     if (isLocked) {
@@ -207,12 +232,44 @@ export const TaskCard: React.FC<TaskCardProps> = ({
               </span>
             )}
 
+            {/* Rollover origin badge */}
+            {rolloverDateLabel && (
+              <span
+                className={`text-[10px] font-black px-1.5 py-0.5 rounded-md border flex items-center gap-0.5 shrink-0 ${
+                  (task.rolloverCount || 1) >= 2
+                    ? 'bg-orange-950/80 text-orange-300 border-orange-600/70'
+                    : 'bg-indigo-950/80 text-indigo-300 border-indigo-700/70'
+                }`}
+                title={`Traída de días anteriores (origen: ${task.rolledOverFrom})`}
+              >
+                <History className="w-2.5 h-2.5" />
+                <span>
+                  {(task.rolloverCount || 1) >= 2
+                    ? `Arrastrada ${task.rolloverCount}d (${rolloverDateLabel})`
+                    : `Del ${rolloverDateLabel}`}
+                </span>
+              </span>
+            )}
+
+            {/* Linked to BrainCard badge */}
+            {task.linkedCardId && (
+              <span
+                className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-purple-950/80 text-purple-300 border border-purple-700/60 flex items-center gap-0.5 shrink-0"
+                title="Sincronizada en vivo con su tarjeta en Jarvis Cerebro"
+              >
+                <Link2 className="w-2.5 h-2.5" />
+                <span>Cerebro</span>
+              </span>
+            )}
+
             {/* One-off vs recurring schedule badge */}
             {task.isOneOff ? (
-              <span className="text-[10px] font-extrabold text-amber-300 bg-amber-950/70 px-1.5 py-0.5 rounded-md border border-amber-800/60 flex items-center gap-0.5 shrink-0">
-                <Pin className="w-2.5 h-2.5" />
-                <span>Puntual</span>
-              </span>
+              !rolloverDateLabel && !task.linkedCardId && (
+                <span className="text-[10px] font-extrabold text-amber-300 bg-amber-950/70 px-1.5 py-0.5 rounded-md border border-amber-800/60 flex items-center gap-0.5 shrink-0">
+                  <Pin className="w-2.5 h-2.5" />
+                  <span>Puntual</span>
+                </span>
+              )
             ) : (
               task.activeDays &&
               task.activeDays.length > 0 &&
@@ -357,6 +414,25 @@ export const TaskCard: React.FC<TaskCardProps> = ({
             </div>
           )}
 
+          {canElevate && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                sound.playClick();
+                setElevateMenuOpen((v) => !v);
+              }}
+              className={`transition-opacity p-1.5 rounded-lg ${
+                elevateMenuOpen
+                  ? 'opacity-100 bg-purple-500/25 text-purple-300'
+                  : 'opacity-100 sm:opacity-0 sm:group-hover:opacity-100 text-slate-500 hover:text-purple-400 hover:bg-purple-950/40'
+              }`}
+              title="Elevar a Jarvis Cerebro (saca del día y deja marca)"
+            >
+              <Brain className="w-3.5 h-3.5" />
+            </button>
+          )}
+
           {onEdit && (
             <button
               type="button"
@@ -388,6 +464,35 @@ export const TaskCard: React.FC<TaskCardProps> = ({
           )}
         </div>
       </div>
+
+      {/* Inline Quick Column Picker: Elevate Task -> ModuloCerebro */}
+      {elevateMenuOpen && canElevate && (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="mt-2.5 pt-2.5 border-t border-purple-500/30 flex items-center justify-between gap-2 flex-wrap animate-fadeIn"
+        >
+          <span className="text-[10px] font-black uppercase text-purple-300 flex items-center gap-1">
+            <Brain className="w-3 h-3" />
+            <span>Elevar a Cerebro:</span>
+          </span>
+          <div className="flex items-center gap-1 flex-wrap">
+            {BRAIN_COL_OPTIONS.map((col) => (
+              <button
+                key={col.id}
+                type="button"
+                onClick={() => {
+                  sound.playCheck();
+                  setElevateMenuOpen(false);
+                  onElevateToBrain?.(task, col.id);
+                }}
+                className={`text-[10px] font-black px-2 py-1 rounded-lg bg-slate-950 text-slate-200 border transition-colors ${col.cls}`}
+              >
+                {col.emoji} {col.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

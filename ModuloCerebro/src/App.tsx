@@ -16,7 +16,9 @@ import {
   BRAIN_AREAS,
   createInitialBrainState,
   loadBrainState,
-  saveBrainState
+  saveBrainState,
+  sendBrainCardToCalendarToday,
+  syncBrainCardToLinkedCalendarTask
 } from './utils/storage';
 import { sound } from './utils/sound';
 import { ActionBoard } from './components/ActionBoard';
@@ -50,6 +52,12 @@ export function App() {
   const [areaFilter, setAreaFilter] = useState<BrainArea | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [bridgeToast, setBridgeToast] = useState<string | null>(null);
+
+  const showBridgeToast = (msg: string) => {
+    setBridgeToast(msg);
+    setTimeout(() => setBridgeToast(null), 3000);
+  };
 
   // Modals
   const [cardModalOpen, setCardModalOpen] = useState(false);
@@ -162,7 +170,12 @@ export function App() {
   const handleToggleCardComplete = (id: string) => {
     updateState((prev) => ({
       ...prev,
-      cards: prev.cards.map((c) => (c.id === id ? { ...c, completed: !c.completed } : c))
+      cards: prev.cards.map((c) => {
+        if (c.id !== id) return c;
+        const updated = { ...c, completed: !c.completed };
+        syncBrainCardToLinkedCalendarTask(updated);
+        return updated;
+      })
     }));
   };
 
@@ -176,15 +189,36 @@ export function App() {
   const handleToggleSubtask = (cardId: string, subId: string) => {
     updateState((prev) => ({
       ...prev,
+      cards: prev.cards.map((c) => {
+        if (c.id !== cardId || !c.subtasks) return c;
+        const updated = {
+          ...c,
+          subtasks: c.subtasks.map((s) => (s.id === subId ? { ...s, done: !s.done } : s))
+        };
+        syncBrainCardToLinkedCalendarTask(updated);
+        return updated;
+      })
+    }));
+  };
+
+  const handleSendCardToToday = (card: BrainCard, category: 'optional' | 'mandatory') => {
+    const res = sendBrainCardToCalendarToday(card, category);
+    if (!res.taskId) return;
+    updateState((prev) => ({
+      ...prev,
       cards: prev.cards.map((c) =>
-        c.id === cardId && c.subtasks
-          ? {
-              ...c,
-              subtasks: c.subtasks.map((s) => (s.id === subId ? { ...s, done: !s.done } : s))
-            }
+        c.id === card.id
+          ? { ...c, linkedTaskId: res.taskId, linkedTaskDate: res.dateStr }
           : c
       )
     }));
+    showBridgeToast(
+      res.alreadyExists
+        ? `📅 "${card.title}" ya estaba vinculada en tu Rutina de hoy`
+        : `📅 "${card.title}" enviada a tu Rutina de hoy (${
+            category === 'mandatory' ? 'Obligatoria' : 'Opcional'
+          })`
+    );
   };
 
   const handleDeleteCard = (id: string) => {
@@ -348,6 +382,12 @@ export function App() {
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-start p-2 sm:p-4 md:p-6 font-sans selection:bg-purple-500 selection:text-white">
       <div className="fixed top-1/4 left-1/2 -translate-x-1/2 w-96 h-96 bg-purple-600/10 rounded-full blur-3xl pointer-events-none" />
       <div className="fixed bottom-10 right-1/4 w-80 h-80 bg-orange-600/10 rounded-full blur-3xl pointer-events-none" />
+
+      {bridgeToast && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-cyan-950/95 border-2 border-cyan-400 text-cyan-100 px-4 py-2 rounded-2xl text-xs font-black shadow-2xl animate-fadeIn">
+          {bridgeToast}
+        </div>
+      )}
 
       <div
         className={`w-full relative z-10 flex flex-col gap-4 animate-fadeIn ${
@@ -546,6 +586,7 @@ export function App() {
                 onToggleComplete={handleToggleCardComplete}
                 onMoveColumn={handleMoveCardColumn}
                 onToggleSubtask={handleToggleSubtask}
+                onSendToToday={handleSendCardToToday}
               />
             </>
           )}

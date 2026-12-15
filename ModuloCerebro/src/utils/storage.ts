@@ -1,4 +1,4 @@
-import { BoardColumnId, BrainArea, BrainState, FilamentStockItem, Order3DStage } from '../types';
+import { BoardColumnId, BrainArea, BrainCard, BrainState, FilamentStockItem, Order3DStage } from '../types';
 import { format } from 'date-fns';
 
 const STORAGE_KEY = 'jarvis_cerebro_state_v1';
@@ -436,5 +436,166 @@ export const push3DItemToSaludShoppingList = (
   } catch (e) {
     console.error('Error pushing 3D item to shopping list', e);
     return false;
+  }
+};
+
+// --- BIDIRECTIONAL BRIDGE: ModuloCerebro <-> ModuloCalendario ---
+
+const CALENDAR_RECORDS_KEY = 'jarvis_daily_records_v1';
+const CALENDAR_TEMPLATES_KEY = 'jarvis_daily_templates_v1';
+const CALENDAR_MICRO_KEY = 'jarvis_micro_habits_v1';
+
+const recalcDayRecord = (rec: Record<string, unknown>): Record<string, unknown> => {
+  const tasks = Array.isArray(rec.tasks) ? (rec.tasks as Array<Record<string, unknown>>) : [];
+  const mandatory = tasks.filter((t) => t.category === 'mandatory');
+  const optional = tasks.filter((t) => t.category === 'optional');
+  const completedMandatory = mandatory.filter((t) => Boolean(t.completed)).length;
+  const completedOptional = optional.filter((t) => Boolean(t.completed)).length;
+  const allMandatoryDone = mandatory.length > 0 && completedMandatory === mandatory.length;
+
+  return {
+    ...rec,
+    allMandatoryCount: mandatory.length,
+    completedMandatoryCount: completedMandatory,
+    optionalCount: optional.length,
+    completedOptionalCount: completedOptional,
+    mandatoryCompleted: allMandatoryDone,
+    unlockedRewards: allMandatoryDone
+  };
+};
+
+/**
+ * Sends a BrainCard into today's ModuloCalendario DayRecord (as 'optional' or 'mandatory')
+ * and links them bidirectionally. Prevents duplicates if already in today.
+ */
+export const sendBrainCardToCalendarToday = (
+  card: BrainCard,
+  category: 'optional' | 'mandatory' = 'optional'
+): { taskId: string; dateStr: string; alreadyExists: boolean } => {
+  const todayStr = format(new Date(), 'yyyy-MM-dd');
+  try {
+    const rawRecs = localStorage.getItem(CALENDAR_RECORDS_KEY);
+    const records: Record<string, Record<string, unknown>> = rawRecs ? JSON.parse(rawRecs) : {};
+
+    let dayRec = records[todayStr];
+    if (!dayRec) {
+      // Seed today from saved templates if today's record hasn't been opened yet
+      const rawTemplates = localStorage.getItem(CALENDAR_TEMPLATES_KEY);
+      const templates: Array<Record<string, unknown>> = rawTemplates ? JSON.parse(rawTemplates) : [];
+      const dayOfWeek = new Date().getDay();
+      const applicable = templates
+        .filter((t) => {
+          if (t.isOneOff) return false;
+          const activeDays = t.activeDays as number[] | undefined;
+          if (!activeDays || activeDays.length === 0) return true;
+          return activeDays.includes(dayOfWeek);
+        })
+        .map((t) => ({
+          ...t,
+          id: `${t.id}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          completed: false,
+          currentValue: t.hasCounter ? 0 : undefined,
+          claimed: false
+        }));
+
+      const rawMicro = localStorage.getItem(CALENDAR_MICRO_KEY);
+      const microLabels: string[] = rawMicro
+        ? JSON.parse(rawMicro)
+        : ['Creatina', 'Dientes', '10p Lectura', 'Duolingo', 'Hacer cama', 'Server Coop'];
+      const microHabits = microLabels.map((label, idx) => ({
+        id: `mh-${idx}-${label.toLowerCase().replace(/\s+/g, '-')}`,
+        label,
+        done: false
+      }));
+
+      dayRec = recalcDayRecord({
+        date: todayStr,
+        tasks: applicable,
+        microHabits,
+        note: ''
+      });
+    }
+
+    const tasks = Array.isArray(dayRec.tasks) ? (dayRec.tasks as Array<Record<string, unknown>>) : [];
+    const existing = tasks.find((t) => t.linkedCardId === card.id);
+    if (existing) {
+      return { taskId: String(existing.id), dateStr: todayStr, alreadyExists: true };
+    }
+
+    const taskId = `task-from-brain-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
+    const icon =
+      card.area === '3d'
+        ? 'sparkles'
+        : card.area === 'send'
+        ? 'code'
+        : card.area === 'facu'
+        ? 'book'
+        : card.area === 'salud'
+        ? 'dumbbell'
+        : 'check-circle';
+
+    const newTask = {
+      id: taskId,
+      title: card.title,
+      description: card.person
+        ? `${card.description ? `${card.description} • ` : ''}👤 ${card.person}`
+        : card.description,
+      category,
+      completed: card.completed,
+      icon,
+      isOneOff: true,
+      area: card.area,
+      subtasks: card.subtasks?.map((s) => ({ id: s.id, text: s.text, done: s.done })),
+      linkedCardId: card.id
+    };
+
+    const updatedDay = recalcDayRecord({
+      ...dayRec,
+      tasks: [...tasks, newTask]
+    });
+
+    localStorage.setItem(
+      CALENDAR_RECORDS_KEY,
+      JSON.stringify({ ...records, [todayStr]: updatedDay })
+    );
+
+    return { taskId, dateStr: todayStr, alreadyExists: false };
+  } catch (e) {
+    console.error('Error sending BrainCard to Calendario', e);
+    return { taskId: '', dateStr: todayStr, alreadyExists: false };
+  }
+};
+
+/**
+ * Syncs completed status and subtasks from a BrainCard to its linked Task in ModuloCalendario.
+ */
+export const syncBrainCardToLinkedCalendarTask = (card: BrainCard): void => {
+  if (!card.linkedTaskId || !card.linkedTaskDate) return;
+  try {
+    const rawRecs = localStorage.getItem(CALENDAR_RECORDS_KEY);
+    if (!rawRecs) return;
+    const records: Record<string, Record<string, unknown>> = JSON.parse(rawRecs);
+    const dayRec = records[card.linkedTaskDate];
+    if (!dayRec || !Array.isArray(dayRec.tasks)) return;
+
+    let changed = false;
+    const nextTasks = (dayRec.tasks as Array<Record<string, unknown>>).map((t) => {
+      if (t.id !== card.linkedTaskId && t.linkedCardId !== card.id) return t;
+      changed = true;
+      return {
+        ...t,
+        completed: card.completed,
+        subtasks: card.subtasks
+          ? card.subtasks.map((s) => ({ id: s.id, text: s.text, done: s.done }))
+          : t.subtasks
+      };
+    });
+
+    if (changed) {
+      records[card.linkedTaskDate] = recalcDayRecord({ ...dayRec, tasks: nextTasks });
+      localStorage.setItem(CALENDAR_RECORDS_KEY, JSON.stringify(records));
+    }
+  } catch (e) {
+    console.error('Error syncing BrainCard to Calendar Task', e);
   }
 };

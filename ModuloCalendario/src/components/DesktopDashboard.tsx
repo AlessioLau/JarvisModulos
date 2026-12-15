@@ -1,5 +1,13 @@
 import React from 'react';
-import { DayRecord, MicroHabit, StreakStats, Task, TaskArea } from '../types';
+import {
+  BrainTargetColumn,
+  DayRecord,
+  ElevatedBrainRecord,
+  MicroHabit,
+  StreakStats,
+  Task,
+  TaskArea
+} from '../types';
 import { TaskCard } from './TaskCard';
 import { MiniCalendar } from './MiniCalendar';
 import { JarvisMascot } from './JarvisMascot';
@@ -27,7 +35,9 @@ import {
   RotateCcw,
   PartyPopper,
   Search,
-  History
+  History,
+  Brain,
+  X
 } from 'lucide-react';
 import { sound } from '../utils/sound';
 import { format, parseISO, isToday, addDays, subDays } from 'date-fns';
@@ -60,6 +70,9 @@ interface DesktopDashboardProps {
   onToggleSubtask: (taskId: string, subtaskId: string) => void;
   onUpdateCounter: (taskId: string, newValue: number) => void;
   onDeleteTask: (taskId: string) => void;
+  onElevateToBrain: (task: Task, column: BrainTargetColumn) => void;
+  elevatedToBrain: ElevatedBrainRecord[];
+  onDismissElevated: (elevId: string) => void;
   onClaimReward: (taskId: string) => void;
   onToggleMicroHabit: (habitId: string) => void;
   onAddMicroHabit: (label: string) => void;
@@ -98,6 +111,9 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
   onToggleSubtask,
   onUpdateCounter,
   onDeleteTask,
+  onElevateToBrain,
+  elevatedToBrain,
+  onDismissElevated,
   onClaimReward,
   onToggleMicroHabit,
   onAddMicroHabit,
@@ -518,6 +534,7 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
                     onUpdateCounter={onUpdateCounter}
                     onDelete={onDeleteTask}
                     onEdit={onOpenEditTask}
+                    onElevateToBrain={onElevateToBrain}
                   />
                 ))
               )}
@@ -555,11 +572,44 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
                     onUpdateCounter={onUpdateCounter}
                     onDelete={onDeleteTask}
                     onEdit={onOpenEditTask}
+                    onElevateToBrain={onElevateToBrain}
                   />
                 ))
               )}
             </div>
           </section>
+
+          {/* Trail marker: Tasks elevated to Cerebro on this day */}
+          {elevatedToBrain.length > 0 && (
+            <section className="bg-purple-950/25 border border-purple-500/35 rounded-2xl p-3 flex flex-col gap-2">
+              <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-purple-300">
+                <Brain className="w-3.5 h-3.5" />
+                <span>Elevadas a Cerebro este día ({elevatedToBrain.length})</span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {elevatedToBrain.map((item) => (
+                  <span
+                    key={item.id}
+                    className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-slate-900/90 border border-purple-700/50 text-purple-200 px-2.5 py-1 rounded-xl"
+                  >
+                    <span className="truncate max-w-[220px]">{item.title}</span>
+                    <span className="text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300">
+                      → {item.column}
+                    </span>
+                    <span className="text-[10px] font-mono text-slate-500">{item.elevatedAt}</span>
+                    <button
+                      type="button"
+                      onClick={() => onDismissElevated(item.id)}
+                      className="text-slate-500 hover:text-rose-400"
+                      title="Quitar marca"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            </section>
+          )}
 
           <div className="flex justify-end">
             <button

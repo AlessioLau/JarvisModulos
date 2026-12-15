@@ -1,4 +1,4 @@
-import { DayRecord, MicroHabit, StreakStats, Task, TaskArea } from '../types';
+import { BrainTargetColumn, DayRecord, MicroHabit, StreakStats, Task, TaskArea } from '../types';
 import { format, subDays, parseISO, isSameDay, getDay } from 'date-fns';
 
 export const WEEK_DAYS = [
@@ -457,4 +457,105 @@ export const seedInitialHistoryIfEmpty = () => {
   }
 
   saveRecords(records);
+};
+
+// --- BIDIRECTIONAL BRIDGE: ModuloCalendario <-> ModuloCerebro ---
+
+const BRAIN_STORAGE_KEY = 'jarvis_cerebro_state_v1';
+
+/**
+ * Elevates a task from ModuloCalendario into ModuloCerebro (creating or updating the linked BrainCard).
+ * Returns the target BrainCard id.
+ */
+export const elevateTaskToBrain = (
+  task: Task,
+  column: BrainTargetColumn,
+  originDate: string
+): string => {
+  try {
+    const raw = localStorage.getItem(BRAIN_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : { scratchpad: '', cards: [], printers: [], orders3d: [], notes: [] };
+    const cards: Array<Record<string, unknown>> = Array.isArray(parsed.cards) ? parsed.cards : [];
+
+    const mappedSubtasks = task.subtasks?.map((s) => ({
+      id: s.id,
+      text: s.text,
+      done: s.done
+    }));
+
+    // If already linked to an existing card in Cerebro, update it & unlink from today's removed task
+    if (task.linkedCardId) {
+      const idx = cards.findIndex((c) => c.id === task.linkedCardId);
+      if (idx >= 0) {
+        cards[idx] = {
+          ...cards[idx],
+          title: task.title,
+          description: task.description || cards[idx].description,
+          column,
+          area: task.area || cards[idx].area || 'personal',
+          completed: false,
+          subtasks: mappedSubtasks ?? cards[idx].subtasks,
+          linkedTaskId: undefined,
+          linkedTaskDate: undefined,
+          originDate
+        };
+        localStorage.setItem(BRAIN_STORAGE_KEY, JSON.stringify({ ...parsed, cards }));
+        return task.linkedCardId;
+      }
+    }
+
+    const newCardId = `bc-from-cal-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
+    const newCard = {
+      id: newCardId,
+      title: task.title,
+      description: task.description,
+      column,
+      area: task.area || 'personal',
+      completed: false,
+      subtasks: mappedSubtasks,
+      createdAt: originDate,
+      originDate
+    };
+
+    localStorage.setItem(
+      BRAIN_STORAGE_KEY,
+      JSON.stringify({ ...parsed, cards: [newCard, ...cards] })
+    );
+    return newCardId;
+  } catch (e) {
+    console.error('Error elevating task to Brain', e);
+    return `bc-err-${Date.now()}`;
+  }
+};
+
+/**
+ * Syncs completed status and subtasks from a ModuloCalendario Task to its linked BrainCard (if any).
+ */
+export const syncTaskStateToLinkedBrainCard = (task: Task): void => {
+  if (!task.linkedCardId) return;
+  try {
+    const raw = localStorage.getItem(BRAIN_STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed.cards)) return;
+
+    let changed = false;
+    const nextCards = parsed.cards.map((c: Record<string, unknown>) => {
+      if (c.id !== task.linkedCardId) return c;
+      changed = true;
+      return {
+        ...c,
+        completed: task.completed,
+        subtasks: task.subtasks
+          ? task.subtasks.map((s) => ({ id: s.id, text: s.text, done: s.done }))
+          : c.subtasks
+      };
+    });
+
+    if (changed) {
+      localStorage.setItem(BRAIN_STORAGE_KEY, JSON.stringify({ ...parsed, cards: nextCards }));
+    }
+  } catch (e) {
+    console.error('Error syncing task to BrainCard', e);
+  }
 };

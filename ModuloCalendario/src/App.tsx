@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { Task, TaskArea, DayRecord, ViewMode } from './types';
+import { BrainTargetColumn, Task, TaskArea, DayRecord, ViewMode } from './types';
 import {
   getTodayKey,
   getSavedRecords,
@@ -14,6 +14,8 @@ import {
   calculateStreak,
   findRolloverTasks,
   seedInitialHistoryIfEmpty,
+  elevateTaskToBrain,
+  syncTaskStateToLinkedBrainCard,
   DEFAULT_TASK_TEMPLATES,
   TASK_AREAS
 } from './utils/storage';
@@ -30,7 +32,7 @@ import { WeekStrip } from './components/WeekStrip';
 import { RutinarioBar } from './components/RutinarioBar';
 import { BrainDumpBox } from './components/BrainDumpBox';
 import { HistorySearchModal } from './components/HistorySearchModal';
-import { ShieldAlert, Sparkles, Gift, CheckCircle2, Lock, Zap, History } from 'lucide-react';
+import { ShieldAlert, Sparkles, Gift, CheckCircle2, Lock, Zap, History, Brain, X } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 
@@ -46,6 +48,12 @@ export function App() {
   const [isSearchOpen, setIsSearchOpen] = useState<boolean>(false);
   const [isNewTaskOpen, setIsNewTaskOpen] = useState<boolean>(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [bridgeToast, setBridgeToast] = useState<string | null>(null);
+
+  const showBridgeToast = (msg: string) => {
+    setBridgeToast(msg);
+    setTimeout(() => setBridgeToast(null), 3000);
+  };
 
   const prevUnlockedRef = useRef<boolean>(false);
 
@@ -201,11 +209,13 @@ export function App() {
     const newTasks = currentRecord.tasks.map((t) => {
       if (t.id === taskId) {
         const nextCompleted = !t.completed;
-        return {
+        const updated: Task = {
           ...t,
           completed: nextCompleted,
           currentValue: t.hasCounter ? (nextCompleted ? t.targetValue : 0) : undefined
         };
+        syncTaskStateToLinkedBrainCard(updated);
+        return updated;
       }
       return t;
     });
@@ -218,7 +228,9 @@ export function App() {
       const updatedSubtasks = t.subtasks.map((s) =>
         s.id === subtaskId ? { ...s, done: !s.done } : s
       );
-      return { ...t, subtasks: updatedSubtasks };
+      const updated: Task = { ...t, subtasks: updatedSubtasks };
+      syncTaskStateToLinkedBrainCard(updated);
+      return updated;
     });
     updateCurrentRecordTasks(newTasks);
   };
@@ -227,7 +239,9 @@ export function App() {
     const newTasks = currentRecord.tasks.map((t) => {
       if (t.id === taskId) {
         const isDone = t.targetValue !== undefined && newValue >= t.targetValue;
-        return { ...t, currentValue: newValue, completed: isDone };
+        const updated: Task = { ...t, currentValue: newValue, completed: isDone };
+        syncTaskStateToLinkedBrainCard(updated);
+        return updated;
       }
       return t;
     });
@@ -299,15 +313,50 @@ export function App() {
   };
 
   const handleBringRolloverTasks = () => {
-    if (rolloverInfo.tasks.length === 0) return;
+    if (rolloverInfo.tasks.length === 0 || !rolloverInfo.sourceDate) return;
     sound.playCheck();
-    const cloned = rolloverInfo.tasks.map((t) => ({
+    const sourceDate = rolloverInfo.sourceDate;
+    const cloned: Task[] = rolloverInfo.tasks.map((t) => ({
       ...t,
       id: `roll-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       isOneOff: true,
-      completed: false
+      completed: false,
+      rolledOverFrom: t.rolledOverFrom || sourceDate,
+      rolloverCount: (t.rolloverCount || 0) + 1
     }));
     updateCurrentRecordTasks([...currentRecord.tasks, ...cloned]);
+    showBridgeToast(
+      `↩️ ${cloned.length} pendiente${cloned.length > 1 ? 's' : ''} traído${
+        cloned.length > 1 ? 's' : ''
+      } y marcado${cloned.length > 1 ? 's' : ''} con fecha de origen`
+    );
+  };
+
+  const handleElevateToBrain = (task: Task, column: BrainTargetColumn) => {
+    const cardId = elevateTaskToBrain(task, column, selectedDateStr);
+    const trailEntry = {
+      id: `elev-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      cardId,
+      title: task.title,
+      column,
+      area: task.area,
+      elevatedAt: format(new Date(), 'HH:mm')
+    };
+
+    persistCurrentRecord({
+      ...currentRecord,
+      tasks: currentRecord.tasks.filter((t) => t.id !== task.id),
+      elevatedToBrain: [trailEntry, ...(currentRecord.elevatedToBrain || [])]
+    });
+
+    showBridgeToast(`🧠 "${task.title}" elevada a Cerebro (${column}) y quitada del día`);
+  };
+
+  const handleDismissElevated = (elevId: string) => {
+    persistCurrentRecord({
+      ...currentRecord,
+      elevatedToBrain: (currentRecord.elevatedToBrain || []).filter((e) => e.id !== elevId)
+    });
   };
 
   const handleOpenCreateTask = () => {
@@ -377,7 +426,8 @@ export function App() {
     persistCurrentRecord({
       ...freshRecord,
       tasks: [...freshRecord.tasks, ...existingOneOffs],
-      note: currentRecord.note || ''
+      note: currentRecord.note || '',
+      elevatedToBrain: currentRecord.elevatedToBrain || []
     });
   };
 
@@ -392,6 +442,12 @@ export function App() {
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-start p-2 sm:p-4 md:p-6 font-sans selection:bg-cyan-500 selection:text-white">
       <div className="fixed top-1/4 left-1/2 -translate-x-1/2 w-96 h-96 bg-cyan-600/10 rounded-full blur-3xl pointer-events-none" />
       <div className="fixed bottom-10 left-1/3 w-80 h-80 bg-purple-600/10 rounded-full blur-3xl pointer-events-none" />
+
+      {bridgeToast && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-purple-950/95 border-2 border-purple-400 text-purple-100 px-4 py-2 rounded-2xl text-xs font-black shadow-2xl animate-fadeIn">
+          {bridgeToast}
+        </div>
+      )}
 
       {viewMode === 'expanded' ? (
         <DesktopDashboard
@@ -421,6 +477,9 @@ export function App() {
           onToggleSubtask={handleToggleSubtask}
           onUpdateCounter={handleUpdateCounter}
           onDeleteTask={handleDeleteTask}
+          onElevateToBrain={handleElevateToBrain}
+          elevatedToBrain={currentRecord.elevatedToBrain || []}
+          onDismissElevated={handleDismissElevated}
           onClaimReward={handleClaimReward}
           onToggleMicroHabit={handleToggleMicroHabit}
           onAddMicroHabit={handleAddMicroHabit}
@@ -557,6 +616,7 @@ export function App() {
                     onUpdateCounter={handleUpdateCounter}
                     onDelete={handleDeleteTask}
                     onEdit={handleOpenEditTask}
+                    onElevateToBrain={handleElevateToBrain}
                   />
                 ))
               )}
@@ -640,11 +700,45 @@ export function App() {
                     onUpdateCounter={handleUpdateCounter}
                     onDelete={handleDeleteTask}
                     onEdit={handleOpenEditTask}
+                    onElevateToBrain={handleElevateToBrain}
                   />
                 ))
               )}
             </div>
           </section>
+
+          {/* Trail marker: Elevated to Cerebro on this day (mobile) */}
+          {(currentRecord.elevatedToBrain || []).length > 0 && (
+            <section className="bg-purple-950/25 border border-purple-500/35 rounded-2xl p-2.5 flex flex-col gap-1.5">
+              <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-purple-300">
+                <Brain className="w-3.5 h-3.5" />
+                <span>Elevadas a Cerebro ({(currentRecord.elevatedToBrain || []).length})</span>
+              </div>
+              <div className="flex flex-col gap-1">
+                {(currentRecord.elevatedToBrain || []).map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex items-center justify-between gap-2 text-[11px] font-bold bg-slate-900/90 border border-purple-700/40 text-purple-200 px-2.5 py-1 rounded-xl"
+                  >
+                    <span className="truncate">{item.title}</span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300">
+                        → {item.column}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleDismissElevated(item.id)}
+                        className="text-slate-500 hover:text-rose-400"
+                        title="Quitar marca"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
 
           {/* 4. BRAIN DUMP DIARIO (colapsable en móvil) */}
           <BrainDumpBox

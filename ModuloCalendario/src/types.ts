@@ -44,6 +44,24 @@ export interface Task {
 
   // Optional subtasks checklist
   subtasks?: Subtask[];
+
+  // Rollover origin tracking (brought from a previous day)
+  rolledOverFrom?: string; // original YYYY-MM-DD
+  rolloverCount?: number; // number of times carried forward
+
+  // Bidirectional live link to a ModuloCerebro BrainCard
+  linkedCardId?: string;
+}
+
+export type BrainTargetColumn = 'urgente' | 'planificar' | 'delegar' | 'recordatorio';
+
+export interface ElevatedBrainRecord {
+  id: string;
+  cardId: string;
+  title: string;
+  column: BrainTargetColumn;
+  area?: TaskArea;
+  elevatedAt: string; // HH:mm
 }
 
 export interface DayRecord {
@@ -51,6 +69,7 @@ export interface DayRecord {
   tasks: Task[];
   microHabits?: MicroHabit[];
   note?: string; // Brain Dump / Diario del día
+  elevatedToBrain?: ElevatedBrainRecord[]; // Trail markers of tasks elevated to Cerebro on this day
   mandatoryCompleted: boolean;
   allMandatoryCount: number;
   completedMandatoryCount: number;
