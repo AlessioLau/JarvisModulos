@@ -127,3 +127,23 @@ rolloverCount: (t.rolloverCount || 0) + 1
 - **Cálculo de promedio (`calculateCareerAverage`):** recorre `grades` de todas las materias filtrando `score > 0` y redondea a 2 decimales (`Math.round((sum / count) * 100) / 100`).
 - **Cruce Facu → Calendario (`handlePushStudyTaskToCalendario`):** crea una tarea puntual (`area: 'facu'`) en el registro de hoy de `jarvis_daily_records_v1` verificando antes por título normalizado que no exista duplicada.
 - **Carga lazy + Backup Total:** se registró `FACU_STORAGE_KEY` en `ALL_JARVIS_KEYS` y `const FacuApp = lazy(() => import('../ModuloFacu/src/App'))` en `src/App.tsx`.
+
+---
+
+## 4. Migración y Mejora de `HeladerIAGestion` (Python → React en `heladeriaproyecto/heladeria-react`)
+
+**Proyecto independiente:** `heladeriaproyecto/heladeria-react/` (`http://localhost:5180`)
+
+### Equivalencia exacta con tu proyecto Python original
+| Archivo Python original | Nuevo archivo React / TypeScript | Qué hace |
+| :--- | :--- | :--- |
+| `database.py` (tablas SQLite) | `src/types.ts` + `createInitialState()` en `src/utils/storage.ts` | Define `Product`, `Sale`, `StockMovement`, `CashShift`, `BusinessConfig` y datos seed |
+| `logica.py` (reglas y validaciones) | `executeSale()` y `cancelSaleAndRestoreStock()` en `src/utils/storage.ts` | Lógica pura atómica: valida stock (incluyendo prorrateo en kg de cada sabor), descuenta, audita y revierte al anular |
+| `impresora.py` (ticket 58mm) | `src/utils/ticketFormatter.ts` + `src/components/TicketModal.tsx` | Replica el formato 32 cols (58mm) / 48 cols (80mm), imprime con `@media print` y descarga `.txt` |
+| `main.py` (Tkinter `Notebook`) | `src/App.tsx` + `PosView`, `CatalogView`, `StockView`, `CashView`, `FlavorPickerModal` | Interfaz táctil moderna separada por responsabilidad |
+
+### Conceptos clave de lógica aplicados
+1. **Prorrateo automático de bachas en kg:** al vender un formato con `pesoKgPorUnidad` (ej. `Pote 1 Kg` con 2 sabores elegidos), `executeSale` divide `1 kg / 2 = 0.5 kg` por cada bacha elegida y valida stock contra un `Map<productId, cantidadNecesaria>` antes de descontar nada (todo o nada, como una transacción SQL).
+2. **Anulación auditable (`anulada: true`):** nunca se borra una venta con `DELETE`; `cancelSaleAndRestoreStock` invierte el mapa de cantidades (formatos + kg de sabores), suma de vuelta al stock y agrega movimientos de tipo `'anulacion'` en `stockMovements`.
+3. **Clave compuesta del carrito (`productId::saborIds`):** permite tener en el mismo carrito dos `Potes 1/2 Kg` con distintos sabores como renglones separados, pero agrupa en `cantidad: 2` si tienen exactamente los mismos sabores.
+

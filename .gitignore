@@ -1,3 +1,8 @@
+# Python virtualenvs & cache
+**/.venv
+**/__pycache__
+*.pyc
+
 # Dependencies
 **/node_modules
 node_modules/
