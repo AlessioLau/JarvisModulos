@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   FOCUS_CATEGORIES,
   FocusCategory,
@@ -17,9 +17,44 @@ import {
   Timer,
   Waves,
   CheckCircle2,
-  Minimize2
+  Minimize2,
+  CalendarDays,
+  Trash2
 } from 'lucide-react';
-import { format } from 'date-fns';
+import { format, isToday, isYesterday, parseISO } from 'date-fns';
+import { es } from 'date-fns/locale';
+
+const LIVE_FOCUS_STORAGE_KEY = 'jarvis_focus_live_v1';
+
+interface LiveFocusSnapshot {
+  date: string; // YYYY-MM-DD
+  category: FocusCategory;
+  timerMode: 'stopwatch' | 'countdown';
+  countdownTargetMin: number;
+  elapsedSeconds: number;
+  running: boolean;
+  updatedAtMs: number;
+}
+
+const loadLiveFocusSnapshot = (): LiveFocusSnapshot | null => {
+  try {
+    const raw = localStorage.getItem(LIVE_FOCUS_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<LiveFocusSnapshot>;
+    if (!parsed || typeof parsed.date !== 'string') return null;
+    return {
+      date: parsed.date,
+      category: parsed.category || 'estudio',
+      timerMode: parsed.timerMode === 'countdown' ? 'countdown' : 'stopwatch',
+      countdownTargetMin: typeof parsed.countdownTargetMin === 'number' ? parsed.countdownTargetMin : 50,
+      elapsedSeconds: typeof parsed.elapsedSeconds === 'number' ? Math.max(0, parsed.elapsedSeconds) : 0,
+      running: Boolean(parsed.running),
+      updatedAtMs: typeof parsed.updatedAtMs === 'number' ? parsed.updatedAtMs : Date.now()
+    };
+  } catch {
+    return null;
+  }
+};
 
 interface FocusTimerWidgetProps {
   isOpen: boolean;
@@ -27,6 +62,7 @@ interface FocusTimerWidgetProps {
   onOpen: () => void;
   sessions: FocusSession[];
   onLogSession: (session: FocusSession) => void;
+  onDeleteSession?: (sessionId: string) => void;
   onCalendarCredited?: () => void;
 }
 
@@ -38,14 +74,115 @@ export const FocusTimerWidget: React.FC<FocusTimerWidgetProps> = ({
   onOpen,
   sessions,
   onLogSession,
+  onDeleteSession,
   onCalendarCredited
 }) => {
-  const [category, setCategory] = useState<FocusCategory>('estudio');
-  const [timerMode, setTimerMode] = useState<'stopwatch' | 'countdown'>('stopwatch');
-  const [countdownTargetMin, setCountdownTargetMin] = useState(50);
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  const [running, setRunning] = useState(false);
+  const todayStr = format(new Date(), 'yyyy-MM-dd');
+  const [panelTab, setPanelTab] = useState<'timer' | 'history'>('timer');
+
+  const initialSnap = useRef<LiveFocusSnapshot | null>(loadLiveFocusSnapshot());
+  const isSameDaySnap = initialSnap.current?.date === todayStr;
+
+  const [category, setCategory] = useState<FocusCategory>(
+    isSameDaySnap && initialSnap.current ? initialSnap.current.category : 'estudio'
+  );
+  const [timerMode, setTimerMode] = useState<'stopwatch' | 'countdown'>(
+    isSameDaySnap && initialSnap.current ? initialSnap.current.timerMode : 'stopwatch'
+  );
+  const [countdownTargetMin, setCountdownTargetMin] = useState(
+    isSameDaySnap && initialSnap.current ? initialSnap.current.countdownTargetMin : 50
+  );
+  const [elapsedSeconds, setElapsedSeconds] = useState(() => {
+    if (!isSameDaySnap || !initialSnap.current) return 0;
+    const snap = initialSnap.current;
+    const extra = snap.running ? Math.max(0, Math.floor((Date.now() - snap.updatedAtMs) / 1000)) : 0;
+    const total = snap.elapsedSeconds + extra;
+    return snap.timerMode === 'countdown' ? Math.min(snap.countdownTargetMin * 60, total) : total;
+  });
+  const [running, setRunning] = useState(() => {
+    if (!isSameDaySnap || !initialSnap.current) return false;
+    const snap = initialSnap.current;
+    if (snap.timerMode === 'countdown') {
+      const extra = snap.running ? Math.max(0, Math.floor((Date.now() - snap.updatedAtMs) / 1000)) : 0;
+      if (snap.elapsedSeconds + extra >= snap.countdownTargetMin * 60) return false;
+    }
+    return snap.running;
+  });
   const [toast, setToast] = useState<string | null>(null);
+  const rolledOverPrevDayRef = useRef(false);
+
+  // If there was an unsaved counter from a previous day, archive it automatically into that day's history
+  useEffect(() => {
+    if (rolledOverPrevDayRef.current) return;
+    rolledOverPrevDayRef.current = true;
+    const snap = initialSnap.current;
+    if (snap && snap.date !== todayStr && snap.elapsedSeconds >= 60) {
+      const mins = Math.round(snap.elapsedSeconds / 60);
+      onLogSession({
+        id: `foc-auto-${Date.now()}`,
+        date: snap.date,
+        category: snap.category,
+        minutes: mins,
+        note: 'Guardado automático al cambiar de día',
+        createdAt: new Date(snap.updatedAtMs).toISOString()
+      });
+    }
+  }, [todayStr, onLogSession]);
+
+  // Persist live counter per day on every change so reloads never lose today's progress
+  useEffect(() => {
+    const snap: LiveFocusSnapshot = {
+      date: format(new Date(), 'yyyy-MM-dd'),
+      category,
+      timerMode,
+      countdownTargetMin,
+      elapsedSeconds,
+      running,
+      updatedAtMs: Date.now()
+    };
+    try {
+      localStorage.setItem(LIVE_FOCUS_STORAGE_KEY, JSON.stringify(snap));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [category, timerMode, countdownTargetMin, elapsedSeconds, running]);
+
+  // Group all saved sessions by day (descending) for the "Por Día" history tab
+  const dailyHistory = useMemo(() => {
+    const map = new Map<
+      string,
+      { date: string; totalMinutes: number; byCategory: Record<FocusCategory, number>; sessions: FocusSession[] }
+    >();
+
+    for (const s of sessions) {
+      let entry = map.get(s.date);
+      if (!entry) {
+        entry = {
+          date: s.date,
+          totalMinutes: 0,
+          byCategory: { estudio: 0, laburo: 0, proyectos: 0, '3d': 0, chill: 0 },
+          sessions: []
+        };
+        map.set(s.date, entry);
+      }
+      entry.totalMinutes += s.minutes;
+      entry.byCategory[s.category] = (entry.byCategory[s.category] || 0) + s.minutes;
+      entry.sessions.push(s);
+    }
+
+    return Array.from(map.values()).sort((a, b) => b.date.localeCompare(a.date));
+  }, [sessions]);
+
+  const formatDayLabel = (dateStr: string) => {
+    try {
+      const d = parseISO(dateStr);
+      if (isToday(d)) return 'Hoy';
+      if (isYesterday(d)) return 'Ayer';
+      return format(d, "EEE d 'de' MMM", { locale: es });
+    } catch {
+      return dateStr;
+    }
+  };
 
   // Web Audio White Noise / Lavadora Engine
   const [noiseMode, setNoiseMode] = useState<NoiseMode>('off');
@@ -276,6 +413,32 @@ export const FocusTimerWidget: React.FC<FocusTimerWidgetProps> = ({
         </div>
 
         <div className="flex items-center gap-1">
+          <div className="flex items-center bg-slate-950 p-0.5 rounded-xl border border-slate-800 mr-1">
+            <button
+              type="button"
+              onClick={() => setPanelTab('timer')}
+              className={`px-2 py-1 rounded-lg text-[10px] font-black transition-colors ${
+                panelTab === 'timer'
+                  ? 'bg-cyan-500 text-slate-950'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Timer
+            </button>
+            <button
+              type="button"
+              onClick={() => setPanelTab('history')}
+              className={`px-2 py-1 rounded-lg text-[10px] font-black flex items-center gap-1 transition-colors ${
+                panelTab === 'history'
+                  ? 'bg-cyan-500 text-slate-950'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <CalendarDays className="w-3 h-3" />
+              <span>Por Día</span>
+            </button>
+          </div>
+
           <button
             type="button"
             onClick={onClose}
@@ -297,6 +460,81 @@ export const FocusTimerWidget: React.FC<FocusTimerWidgetProps> = ({
           <span>{toast}</span>
         </div>
       )}
+
+      {panelTab === 'history' ? (
+        <div className="flex flex-col gap-2.5 max-h-[360px] overflow-y-auto pr-0.5">
+          {dailyHistory.length === 0 ? (
+            <div className="text-center py-8 bg-slate-950/70 border border-dashed border-slate-800 rounded-2xl text-xs font-bold text-slate-500">
+              Todavía no guardaste sesiones de foco. Cada sesión que guardes se agrupa automáticamente por fecha acá.
+            </div>
+          ) : (
+            dailyHistory.map((day) => (
+              <div
+                key={day.date}
+                className="bg-slate-950/85 border border-slate-800 rounded-2xl p-3 flex flex-col gap-2"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs font-black text-white capitalize">
+                      {formatDayLabel(day.date)}
+                    </span>
+                    <span className="text-[10px] font-mono text-slate-500">{day.date}</span>
+                  </div>
+                  <span className="text-xs font-mono font-black px-2 py-0.5 rounded-lg bg-cyan-950/80 text-cyan-300 border border-cyan-700/60">
+                    {(day.totalMinutes / 60).toFixed(1)} hs ({day.totalMinutes}m)
+                  </span>
+                </div>
+
+                {/* Category summary pills for this day */}
+                <div className="flex items-center gap-1 flex-wrap">
+                  {FOCUS_CATEGORIES.map((c) => {
+                    const mins = day.byCategory[c.id] || 0;
+                    if (mins === 0) return null;
+                    return (
+                      <span
+                        key={c.id}
+                        className={`text-[10px] font-mono font-black px-2 py-0.5 rounded-lg border ${c.badgeClass}`}
+                      >
+                        {c.emoji} {c.label}: {(mins / 60).toFixed(1)}h
+                      </span>
+                    );
+                  })}
+                </div>
+
+                {/* Individual sessions with optional delete */}
+                {onDeleteSession && (
+                  <div className="pt-1.5 border-t border-slate-800/80 space-y-1">
+                    {day.sessions.map((s) => {
+                      const meta = FOCUS_CATEGORIES.find((c) => c.id === s.category);
+                      return (
+                        <div
+                          key={s.id}
+                          className="flex items-center justify-between text-[10px] text-slate-400 font-semibold"
+                        >
+                          <span className="truncate">
+                            {meta?.emoji} {meta?.label} •{' '}
+                            <strong className="font-mono text-slate-200">{s.minutes} min</strong>
+                            {s.createdAt ? ` (${s.createdAt.slice(11, 16)})` : ''}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => onDeleteSession(s.id)}
+                            className="p-0.5 text-slate-600 hover:text-rose-400"
+                            title="Borrar sesión"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+      ) : (
+        <>
 
       {/* Category Pills */}
       <div className="flex items-center gap-1 flex-wrap">
@@ -508,6 +746,8 @@ export const FocusTimerWidget: React.FC<FocusTimerWidgetProps> = ({
           </span>
         )}
       </div>
+        </>
+      )}
     </div>
   );
 };

@@ -578,6 +578,12 @@ export function App() {
             focusSessions: [session, ...prev.focusSessions]
           }))
         }
+        onDeleteSession={(sessionId: string) =>
+          updateExtras((prev) => ({
+            ...prev,
+            focusSessions: prev.focusSessions.filter((s) => s.id !== sessionId)
+          }))
+        }
         onCalendarCredited={() => setReloadNonce((n) => n + 1)}
       />
 
