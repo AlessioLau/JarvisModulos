@@ -147,3 +147,29 @@ rolloverCount: (t.rolloverCount || 0) + 1
 2. **Anulación auditable (`anulada: true`):** nunca se borra una venta con `DELETE`; `cancelSaleAndRestoreStock` invierte el mapa de cantidades (formatos + kg de sabores), suma de vuelta al stock y agrega movimientos de tipo `'anulacion'` en `stockMovements`.
 3. **Clave compuesta del carrito (`productId::saborIds`):** permite tener en el mismo carrito dos `Potes 1/2 Kg` con distintos sabores como renglones separados, pero agrupa en `cantidad: 2` si tienen exactamente los mismos sabores.
 
+---
+
+## 5. Fix de Timer en Segundo Plano para PWA Móvil (`FocusTimerWidget`)
+
+**Archivo modificado:** [FocusTimerWidget.tsx](file:///c:/Lua/Programacion/ModulosJarvis/src/components/FocusTimerWidget.tsx)
+
+### A. Por qué pasaba el bug en celular (diagnóstico técnico)
+- **Antes:** el cronómetro hacía `setInterval(() => setElapsedSeconds(prev => prev + 1), 1000)`.
+- En Android/iOS (y Chrome en segundo plano), cuando salís de la PWA o bloqueás la pantalla **sin audio activo**, el sistema operativo **congela/suspende `setInterval`** al minuto para ahorrar batería.
+- Cuando volvías a abrir la app, JavaScript seguía vivo en memoria (sin recargar la página) y solo hacía `prev + 1`, perdiendo todos los minutos que estuviste afuera. Con **Lavadora/Lluvia** activo no pasaba porque la reproducción de audio mantiene el proceso clasificado como sesión multimedia activa.
+
+### B. Cómo se solucionó en la lógica y el código (Reloj Real `Date.now()`)
+Reemplazamos el conteo de ticks por **dos anclas de reloj real** persistidas en `jarvis_focus_live_v1`:
+1. `accumulatedSeconds`: segundos acumulados en tramos anteriores (antes de la última pausa).
+2. `startedAtMs: number | null`: timestamp exacto (`Date.now()`) en el que apretaste **Arrancar / Seguir** (`null` cuando está pausado).
+
+- **Cálculo exacto (`computeLiveElapsed`):**
+  ```ts
+  const delta = startedAtMs !== null ? Math.max(0, Math.floor((nowMs - startedAtMs) / 1000)) : 0;
+  const total = accumulatedSeconds + delta;
+  ```
+- **Al pausar (`handleToggleRunning`):** congela `total` dentro de `accumulatedSeconds` y pone `startedAtMs = null`.
+- **Al volver del segundo plano:** registramos listeners de `document.addEventListener('visibilitychange', ...)`, `window.addEventListener('focus', ...)` y `pageshow`. Apenas desbloqueás el celu o volvés a Jarvis, `syncNow()` recalcula el tiempo exacto contra el reloj del sistema operativo — aunque el navegador haya estado congelado 2 horas sin audio.
+- Además, `useEffect` de persistencia ahora guarda `[accumulatedSeconds, startedAtMs]` (no `elapsedSeconds`), así que un tick atrasado **nunca pisa el timestamp real de inicio**.
+
+

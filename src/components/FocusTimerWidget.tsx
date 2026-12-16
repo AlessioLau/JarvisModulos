@@ -31,10 +31,26 @@ interface LiveFocusSnapshot {
   category: FocusCategory;
   timerMode: 'stopwatch' | 'countdown';
   countdownTargetMin: number;
-  elapsedSeconds: number;
-  running: boolean;
-  updatedAtMs: number;
+  accumulatedSeconds: number; // Seconds accumulated prior to the current running stretch
+  startedAtMs: number | null; // Wall-clock timestamp when Play was pressed (null when paused)
+  // Legacy compatibility fields
+  elapsedSeconds?: number;
+  running?: boolean;
+  updatedAtMs?: number;
 }
+
+const computeLiveElapsed = (
+  accumulatedSeconds: number,
+  startedAtMs: number | null,
+  timerMode: 'stopwatch' | 'countdown',
+  countdownTargetMin: number,
+  nowMs: number = Date.now()
+): number => {
+  const delta =
+    startedAtMs !== null ? Math.max(0, Math.floor((nowMs - startedAtMs) / 1000)) : 0;
+  const total = accumulatedSeconds + delta;
+  return timerMode === 'countdown' ? Math.min(countdownTargetMin * 60, total) : total;
+};
 
 const loadLiveFocusSnapshot = (): LiveFocusSnapshot | null => {
   try {
@@ -42,14 +58,34 @@ const loadLiveFocusSnapshot = (): LiveFocusSnapshot | null => {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<LiveFocusSnapshot>;
     if (!parsed || typeof parsed.date !== 'string') return null;
+
+    const timerMode = parsed.timerMode === 'countdown' ? 'countdown' : 'stopwatch';
+    const countdownTargetMin =
+      typeof parsed.countdownTargetMin === 'number' ? parsed.countdownTargetMin : 50;
+
+    // Support both new wall-clock format (accumulatedSeconds + startedAtMs) and legacy snapshot
+    const accumulatedSeconds =
+      typeof parsed.accumulatedSeconds === 'number'
+        ? Math.max(0, parsed.accumulatedSeconds)
+        : typeof parsed.elapsedSeconds === 'number'
+        ? Math.max(0, parsed.elapsedSeconds)
+        : 0;
+
+    const startedAtMs =
+      parsed.startedAtMs !== undefined
+        ? parsed.startedAtMs
+        : parsed.running && typeof parsed.updatedAtMs === 'number'
+        ? parsed.updatedAtMs
+        : null;
+
     return {
       date: parsed.date,
       category: parsed.category || 'estudio',
-      timerMode: parsed.timerMode === 'countdown' ? 'countdown' : 'stopwatch',
-      countdownTargetMin: typeof parsed.countdownTargetMin === 'number' ? parsed.countdownTargetMin : 50,
-      elapsedSeconds: typeof parsed.elapsedSeconds === 'number' ? Math.max(0, parsed.elapsedSeconds) : 0,
-      running: Boolean(parsed.running),
-      updatedAtMs: typeof parsed.updatedAtMs === 'number' ? parsed.updatedAtMs : Date.now()
+      timerMode,
+      countdownTargetMin,
+      accumulatedSeconds,
+      startedAtMs,
+      updatedAtMs: parsed.updatedAtMs
     };
   } catch {
     return null;
@@ -92,22 +128,49 @@ export const FocusTimerWidget: React.FC<FocusTimerWidgetProps> = ({
   const [countdownTargetMin, setCountdownTargetMin] = useState(
     isSameDaySnap && initialSnap.current ? initialSnap.current.countdownTargetMin : 50
   );
-  const [elapsedSeconds, setElapsedSeconds] = useState(() => {
+  const [accumulatedSeconds, setAccumulatedSeconds] = useState<number>(() => {
     if (!isSameDaySnap || !initialSnap.current) return 0;
     const snap = initialSnap.current;
-    const extra = snap.running ? Math.max(0, Math.floor((Date.now() - snap.updatedAtMs) / 1000)) : 0;
-    const total = snap.elapsedSeconds + extra;
-    return snap.timerMode === 'countdown' ? Math.min(snap.countdownTargetMin * 60, total) : total;
-  });
-  const [running, setRunning] = useState(() => {
-    if (!isSameDaySnap || !initialSnap.current) return false;
-    const snap = initialSnap.current;
-    if (snap.timerMode === 'countdown') {
-      const extra = snap.running ? Math.max(0, Math.floor((Date.now() - snap.updatedAtMs) / 1000)) : 0;
-      if (snap.elapsedSeconds + extra >= snap.countdownTargetMin * 60) return false;
+    // If countdown already finished while app was closed, lock at target
+    if (snap.timerMode === 'countdown' && snap.startedAtMs !== null) {
+      const total = computeLiveElapsed(
+        snap.accumulatedSeconds,
+        snap.startedAtMs,
+        snap.timerMode,
+        snap.countdownTargetMin
+      );
+      if (total >= snap.countdownTargetMin * 60) return snap.countdownTargetMin * 60;
     }
-    return snap.running;
+    return snap.accumulatedSeconds;
   });
+
+  const [startedAtMs, setStartedAtMs] = useState<number | null>(() => {
+    if (!isSameDaySnap || !initialSnap.current) return null;
+    const snap = initialSnap.current;
+    if (snap.timerMode === 'countdown' && snap.startedAtMs !== null) {
+      const total = computeLiveElapsed(
+        snap.accumulatedSeconds,
+        snap.startedAtMs,
+        snap.timerMode,
+        snap.countdownTargetMin
+      );
+      if (total >= snap.countdownTargetMin * 60) return null;
+    }
+    return snap.startedAtMs;
+  });
+
+  const [elapsedSeconds, setElapsedSeconds] = useState<number>(() => {
+    if (!isSameDaySnap || !initialSnap.current) return 0;
+    const snap = initialSnap.current;
+    return computeLiveElapsed(
+      snap.accumulatedSeconds,
+      snap.startedAtMs,
+      snap.timerMode,
+      snap.countdownTargetMin
+    );
+  });
+
+  const running = startedAtMs !== null;
   const [toast, setToast] = useState<string | null>(null);
   const rolledOverPrevDayRef = useRef(false);
 
@@ -116,28 +179,37 @@ export const FocusTimerWidget: React.FC<FocusTimerWidgetProps> = ({
     if (rolledOverPrevDayRef.current) return;
     rolledOverPrevDayRef.current = true;
     const snap = initialSnap.current;
-    if (snap && snap.date !== todayStr && snap.elapsedSeconds >= 60) {
-      const mins = Math.round(snap.elapsedSeconds / 60);
-      onLogSession({
-        id: `foc-auto-${Date.now()}`,
-        date: snap.date,
-        category: snap.category,
-        minutes: mins,
-        note: 'Guardado automático al cambiar de día',
-        createdAt: new Date(snap.updatedAtMs).toISOString()
-      });
+    if (snap && snap.date !== todayStr) {
+      const endOfPrevDayMs = snap.updatedAtMs || Date.now();
+      const prevTotal = computeLiveElapsed(
+        snap.accumulatedSeconds,
+        snap.startedAtMs,
+        snap.timerMode,
+        snap.countdownTargetMin,
+        endOfPrevDayMs
+      );
+      if (prevTotal >= 60) {
+        onLogSession({
+          id: `foc-auto-${Date.now()}`,
+          date: snap.date,
+          category: snap.category,
+          minutes: Math.round(prevTotal / 60),
+          note: 'Guardado automático al cambiar de día',
+          createdAt: new Date(endOfPrevDayMs).toISOString()
+        });
+      }
     }
   }, [todayStr, onLogSession]);
 
-  // Persist live counter per day on every change so reloads never lose today's progress
+  // Persist wall-clock anchor (accumulatedSeconds + startedAtMs) ONLY when state changes — never overwritten by throttled ticks!
   useEffect(() => {
     const snap: LiveFocusSnapshot = {
       date: format(new Date(), 'yyyy-MM-dd'),
       category,
       timerMode,
       countdownTargetMin,
-      elapsedSeconds,
-      running,
+      accumulatedSeconds,
+      startedAtMs,
       updatedAtMs: Date.now()
     };
     try {
@@ -145,7 +217,7 @@ export const FocusTimerWidget: React.FC<FocusTimerWidgetProps> = ({
     } catch {
       // ignore storage quota errors
     }
-  }, [category, timerMode, countdownTargetMin, elapsedSeconds, running]);
+  }, [category, timerMode, countdownTargetMin, accumulatedSeconds, startedAtMs]);
 
   // Group all saved sessions by day (descending) for the "Por Día" history tab
   const dailyHistory = useMemo(() => {
@@ -192,22 +264,79 @@ export const FocusTimerWidget: React.FC<FocusTimerWidgetProps> = ({
   const sourceNodeRef = useRef<AudioBufferSourceNode | null>(null);
   const lfoNodeRef = useRef<OscillatorNode | null>(null);
 
-  // Tick timer
+  // Wall-clock timer sync: always calculates true elapsed time from Date.now() - startedAtMs
+  // Works reliably even if Android/iOS freezes the PWA tab in background without audio!
   useEffect(() => {
-    if (!running) return;
-    const id = window.setInterval(() => {
-      setElapsedSeconds((prev) => {
-        const next = prev + 1;
-        if (timerMode === 'countdown' && next >= countdownTargetMin * 60) {
-          setRunning(false);
-          playFinishChime();
-          return countdownTargetMin * 60;
-        }
-        return next;
-      });
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [running, timerMode, countdownTargetMin]);
+    if (startedAtMs === null) {
+      setElapsedSeconds(accumulatedSeconds);
+      return;
+    }
+
+    const syncNow = () => {
+      const next = computeLiveElapsed(
+        accumulatedSeconds,
+        startedAtMs,
+        timerMode,
+        countdownTargetMin
+      );
+      setElapsedSeconds(next);
+
+      if (timerMode === 'countdown' && next >= countdownTargetMin * 60) {
+        setAccumulatedSeconds(countdownTargetMin * 60);
+        setStartedAtMs(null);
+        playFinishChime();
+      }
+    };
+
+    // Sync immediately on mount/resume and every 500ms while foregrounded
+    syncNow();
+    const id = window.setInterval(syncNow, 500);
+
+    // Immediately resync the exact millisecond the user returns to the PWA or unlocks the phone
+    const handleWake = () => {
+      if (document.visibilityState === 'visible') {
+        syncNow();
+      }
+    };
+    document.addEventListener('visibilitychange', handleWake);
+    window.addEventListener('focus', syncNow);
+    window.addEventListener('pageshow', syncNow);
+
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', handleWake);
+      window.removeEventListener('focus', syncNow);
+      window.removeEventListener('pageshow', syncNow);
+    };
+  }, [accumulatedSeconds, startedAtMs, timerMode, countdownTargetMin]);
+
+  const handleToggleRunning = () => {
+    if (startedAtMs !== null) {
+      // Pausing: freeze true wall-clock elapsed into accumulatedSeconds
+      const frozen = computeLiveElapsed(
+        accumulatedSeconds,
+        startedAtMs,
+        timerMode,
+        countdownTargetMin
+      );
+      setAccumulatedSeconds(frozen);
+      setElapsedSeconds(frozen);
+      setStartedAtMs(null);
+    } else {
+      // Starting / Resuming: if countdown already ended, reset first
+      if (timerMode === 'countdown' && accumulatedSeconds >= countdownTargetMin * 60) {
+        setAccumulatedSeconds(0);
+        setElapsedSeconds(0);
+      }
+      setStartedAtMs(Date.now());
+    }
+  };
+
+  const resetTimer = () => {
+    setStartedAtMs(null);
+    setAccumulatedSeconds(0);
+    setElapsedSeconds(0);
+  };
 
   // Manage Web Audio noise lifecycle
   const stopNoiseEngine = () => {
@@ -344,7 +473,13 @@ export const FocusTimerWidget: React.FC<FocusTimerWidgetProps> = ({
   const totalMinutesToday = Object.values(todayTotals).reduce((a, b) => a + b, 0);
 
   const handleSaveSession = (manualMinutes?: number) => {
-    const mins = manualMinutes ?? Math.max(1, Math.round(elapsedSeconds / 60));
+    const exactElapsed = computeLiveElapsed(
+      accumulatedSeconds,
+      startedAtMs,
+      timerMode,
+      countdownTargetMin
+    );
+    const mins = manualMinutes ?? Math.max(1, Math.round(exactElapsed / 60));
     if (mins < 1) return;
 
     const newSession: FocusSession = {
@@ -368,8 +503,7 @@ export const FocusTimerWidget: React.FC<FocusTimerWidgetProps> = ({
       }
     }
 
-    setRunning(false);
-    setElapsedSeconds(0);
+    resetTimer();
     setToast(msg);
     setTimeout(() => setToast(null), 3500);
   };
@@ -561,8 +695,7 @@ export const FocusTimerWidget: React.FC<FocusTimerWidgetProps> = ({
             type="button"
             onClick={() => {
               setTimerMode('stopwatch');
-              setRunning(false);
-              setElapsedSeconds(0);
+              resetTimer();
             }}
             className={`px-2.5 py-1 rounded-lg text-[10px] font-black ${
               timerMode === 'stopwatch'
@@ -576,8 +709,7 @@ export const FocusTimerWidget: React.FC<FocusTimerWidgetProps> = ({
             type="button"
             onClick={() => {
               setTimerMode('countdown');
-              setRunning(false);
-              setElapsedSeconds(0);
+              resetTimer();
             }}
             className={`px-2.5 py-1 rounded-lg text-[10px] font-black ${
               timerMode === 'countdown'
@@ -615,7 +747,7 @@ export const FocusTimerWidget: React.FC<FocusTimerWidgetProps> = ({
         <div className="flex items-center gap-2 w-full">
           <button
             type="button"
-            onClick={() => setRunning((r) => !r)}
+            onClick={handleToggleRunning}
             className={`flex-1 py-2.5 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all active:scale-95 ${
               running
                 ? 'bg-amber-500 text-slate-950'
@@ -641,10 +773,7 @@ export const FocusTimerWidget: React.FC<FocusTimerWidgetProps> = ({
           {elapsedSeconds > 0 && (
             <button
               type="button"
-              onClick={() => {
-                setRunning(false);
-                setElapsedSeconds(0);
-              }}
+              onClick={resetTimer}
               className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300"
               title="Reiniciar"
             >
