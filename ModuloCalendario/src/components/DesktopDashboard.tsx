@@ -13,7 +13,6 @@ import { MiniCalendar } from './MiniCalendar';
 import { JarvisMascot } from './JarvisMascot';
 import { WeekStrip } from './WeekStrip';
 import { RutinarioBar } from './RutinarioBar';
-import { BrainDumpBox } from './BrainDumpBox';
 import { TASK_AREAS } from '../utils/storage';
 import {
   ShieldAlert,
@@ -52,7 +51,6 @@ interface DesktopDashboardProps {
   optionalTasks: Task[];
   rewardTasks: Task[];
   microHabits: MicroHabit[];
-  note: string;
   areaFilter: TaskArea | 'all';
   onChangeAreaFilter: (area: TaskArea | 'all') => void;
   rolloverInfo: { sourceDate: string | null; tasks: Task[] };
@@ -77,8 +75,6 @@ interface DesktopDashboardProps {
   onToggleMicroHabit: (habitId: string) => void;
   onAddMicroHabit: (label: string) => void;
   onRemoveMicroHabit: (habitId: string, label: string) => void;
-  onChangeNote: (nextNote: string) => void;
-  onExtractDumpTasks: (tasks: Task[], remainingNote: string) => void;
   onSyncDayWithTemplates: () => void;
   onResetToDefaults: () => void;
   onImportRecords: (imported: Record<string, DayRecord>) => void;
@@ -93,7 +89,6 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
   optionalTasks,
   rewardTasks,
   microHabits,
-  note,
   areaFilter,
   onChangeAreaFilter,
   rolloverInfo,
@@ -118,8 +113,6 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
   onToggleMicroHabit,
   onAddMicroHabit,
   onRemoveMicroHabit,
-  onChangeNote,
-  onExtractDumpTasks,
   onSyncDayWithTemplates,
   onResetToDefaults,
   onImportRecords
@@ -202,7 +195,7 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
               </span>
             </div>
             <p className="text-xs text-slate-400 font-medium mt-0.5">
-              Rutina, pendientes por área, Brain Dump diario y recompensas
+              Rutina, pendientes por área y bóveda de recompensas
             </p>
           </div>
         </div>
@@ -559,7 +552,7 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
               {visibleOptional.length === 0 ? (
                 <div className="text-center py-5 border-2 border-dashed border-slate-800 rounded-2xl text-slate-500 text-xs">
                   {areaFilter === 'all'
-                    ? 'Sin pendientes extra hoy. Podés extraerlos directo desde tu Brain Dump →'
+                    ? 'Sin pendientes extra hoy. Creá uno con "+ Nueva Tarea" o envialo desde Cerebro.'
                     : `Sin pendientes en ${TASK_AREAS[areaFilter].tag}.`}
                 </div>
               ) : (
@@ -622,15 +615,8 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
           </div>
         </div>
 
-        {/* COLUMNA 3 (4 cols): BRAIN DUMP DIARIO + BÓVEDA DE RECOMPENSAS */}
+        {/* COLUMNA 3 (4 cols): BÓVEDA DE RECOMPENSAS */}
         <div className="lg:col-span-4 flex flex-col gap-4">
-          {/* Brain Dump Box always open on PC! */}
-          <BrainDumpBox
-            note={note}
-            onChangeNote={onChangeNote}
-            onExtractTasks={onExtractDumpTasks}
-          />
-
           {/* Bóveda de Recompensas */}
           <div className="bg-slate-900/90 border-2 border-slate-800 rounded-3xl p-5 shadow-xl flex flex-col gap-4">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">

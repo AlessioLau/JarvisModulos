@@ -2,7 +2,7 @@
 
 Ecosistema modular de productividad personal con estética **Jarvis + Duolingo**, soporte **PWA instalable en celular** e interfaz dedicada **Command Center para PC**.
 
-Desde la raíz del proyecto corre el **Lobby Unificado (`Jarvis OS`)** que agrupa los **5 módulos** + el **Dump por Bloques / Bloc Libre** + **Timer de Foco con Ruido de Lavadora** en una sola aplicación con telemetría en vivo, navegación instantánea y **Backup Maestro Total JSON**.
+Desde la raíz del proyecto corre el **Lobby Unificado (`Jarvis OS`)** que agrupa los **6 módulos** (`Rutina`, `Finanzas`, `Cerebro`, `3D`, `Salud`, `Facu`) + el **`⚡ Dump` único** (Bloques / Modo Bloc Libre) + **Timer de Foco con Ruido de Lavadora** en una sola aplicación sin datos mockeados hardcodeados, con telemetría en vivo y **Backup Maestro Total JSON**.
 
 ---
 
@@ -28,20 +28,21 @@ Desde la raíz del proyecto corre el **Lobby Unificado (`Jarvis OS`)** que agrup
 - Presupuestos mensuales con alertas (80% / 100%), metas de ahorro, gastos fijos y cuotas de tarjeta.
 - **Deudas, Splits & Créditos:** Control de quién te debe / a quién le debés, divisor rápido tipo Tricount (ej. pizzas entre amigos) y seguimiento de créditos activos (Ualá / Mercado Pago) con botón **"Abonar"** conectado a gastos.
 
-### 3. [`ModuloCerebro`](./ModuloCerebro) — Tablero, Notas & Granja 3D
-- Tablero de acción en 4 columnas (**Urgente / Planificar / Delegar / Recordatorio**) filtrable por área y buscador.
-- Bandeja de **Brain Dump** con clasificador automático y Notas fijables.
-- **Granja 3D Completa:**
-  - Monitor de tus **4 impresoras 3D** (`Hi`, `Messi`, `WD`, `AK2N`) + cola de pedidos por cliente.
-  - **🧮 Calculadora de Costos & Presupuestos 3D:** Gramos de PLA, costo de rollo, horas de impresión, luz/desgaste, extras (ej. máquinas de reloj), colchón de fallos y multiplicadores minorista/mayorista con botón para copiar el presupuesto listo para WhatsApp.
-  - **🧵 Stock de Filamentos & Repuestos:** Gramos restantes por color + boquillas/accesorios con alerta de stock bajo y botón **`+ Comprar`** conectado directo a la Lista de Compras de `ModuloSalud`.
+### 3. [`ModuloCerebro`](./ModuloCerebro) — Tablero de Acción & Notas Permanentes
+- Tablero en 4 columnas (**Urgente / Planificar / Delegar / Recordatorio**) filtrable por área y búsqueda, vinculado bidireccionalmente con `ModuloCalendario` (`📅 Hoy` / `🧠 Elevar a Cerebro`).
+- Notas permanentes y minutas fijables.
 
-### 4. [`ModuloSalud`](./ModuloSalud) — Comidas, Compras & Médico
+### 4. [`Modulo3D`](./Modulo3D) — Granja 3D, Calculadora & Stock
+- Gestión de tus impresoras 3D (alta/edición/eliminación y estados `Run`/`Libre`/`Mant.`) + cola de pedidos por cliente con asignación directa a máquinas libres.
+- **🧮 Calculadora de Costos & Presupuestos 3D:** Gramos, costo de rollo, horas, luz/desgaste, extras, % de fallos y multiplicadores minorista/mayorista con copia para WhatsApp.
+- **🧵 Stock de Filamentos & Repuestos:** Gramos restantes por color + repuestos con alerta de stock bajo y botón **`+ Comprar`** conectado directo a `ModuloSalud`.
+
+### 5. [`ModuloSalud`](./ModuloSalud) — Comidas, Compras & Médico
 - **Almanaque de Comidas (Lun–Dom):** Desayuno, almuerzo, merienda y cena con vista de heladera semanal en PC e inserción rápida de tus comidas favoritas.
 - **Lista de Compras Inteligente:** Categorizada (Carnicería/Verdu, Súper, Casa, Farmacia e Insumos 3D) con total estimado en ARS y botón **"Mandar a Finanzas"** en 1 clic.
-- **Vacuna / Medicación & Turnos Médicos:** Control de dosis restantes (ej. Ozempic semanal) con alerta automática para pedir receta/sobreturno + agenda de turnos médicos.
+- **Vacuna / Medicación & Turnos Médicos:** Control de dosis restantes con alerta automática + agenda de turnos médicos.
 
-### 5. [`ModuloFacu`](./ModuloFacu) — Materias, Parciales, Horarios & Carrera
+### 6. [`ModuloFacu`](./ModuloFacu) — Materias, Parciales, Horarios & Carrera
 - **Materias & Clases:** Control de estado (`Cursando` / `Regular` / `Para Final` / `Aprobada` con confeti), avance de clases vistas, notas de parciales/TPs/finales, links de Drive/YouTube/Campus, correlativas y botón para mandar una tarea de repaso directo a `ModuloCalendario`.
 - **Horarios & Próximos Exámenes:** Grilla semanal de cursado/consultas (Lun–Sáb) + conteo regresivo ordenado de parciales y finales.
 - **Carrera & Promedio:** Promedio general automático y barra de avance de carrera configurable.

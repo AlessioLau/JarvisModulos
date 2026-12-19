@@ -25,7 +25,9 @@ import {
   ChevronDown,
   ChevronUp,
   Pencil,
-  Check
+  Check,
+  Trash2,
+  BookMarked
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -36,6 +38,7 @@ export type HubModule =
   | 'calendario'
   | 'finanzas'
   | 'cerebro'
+  | 'farm3d'
   | 'salud'
   | 'facu';
 
@@ -51,6 +54,7 @@ interface LobbyHomeProps {
   onOpenFocusTimer: () => void;
   onExportMaster: () => void;
   onImportMaster: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onResetAllData: () => void;
 }
 
 export const LobbyHome: React.FC<LobbyHomeProps> = ({
@@ -64,7 +68,8 @@ export const LobbyHome: React.FC<LobbyHomeProps> = ({
   onOpenExplorer,
   onOpenFocusTimer,
   onExportMaster,
-  onImportMaster
+  onImportMaster,
+  onResetAllData
 }) => {
   const [quickText, setQuickText] = useState('');
   const [savedPing, setSavedPing] = useState(false);
@@ -120,13 +125,13 @@ export const LobbyHome: React.FC<LobbyHomeProps> = ({
             </div>
           </div>
 
-          {/* Quick Master Backup Bar */}
-          <div className="flex items-center gap-2 self-start sm:self-center">
+          {/* Quick Master Backup & Clean Start Bar */}
+          <div className="flex items-center gap-2 self-start sm:self-center flex-wrap">
             <button
               type="button"
               onClick={onExportMaster}
               className="duo-btn-cyan text-slate-950 text-xs font-black px-3.5 py-2.5 rounded-2xl flex items-center gap-1.5 active:scale-95"
-              title="Descarga UN solo JSON con Dump + Calendario + Finanzas + Cerebro"
+              title="Descarga UN solo JSON con todos los módulos"
             >
               <Download className="w-4 h-4 stroke-[2.5]" />
               <span>Backup Total</span>
@@ -140,6 +145,16 @@ export const LobbyHome: React.FC<LobbyHomeProps> = ({
               <span>Restaurar</span>
               <input type="file" accept=".json" onChange={onImportMaster} className="hidden" />
             </label>
+
+            <button
+              type="button"
+              onClick={onResetAllData}
+              className="px-3 py-2.5 rounded-2xl bg-slate-900 hover:bg-rose-950/70 border-2 border-slate-800 hover:border-rose-500/60 text-slate-400 hover:text-rose-300 text-xs font-extrabold flex items-center gap-1.5 active:scale-95 transition-all"
+              title="Vaciar todos los datos locales y empezar Jarvis desde cero"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Empezar de cero</span>
+            </button>
           </div>
         </div>
       </section>
@@ -217,7 +232,9 @@ export const LobbyHome: React.FC<LobbyHomeProps> = ({
               ) : (
                 <div className="flex items-start justify-between gap-3 bg-slate-950/60 border border-slate-800/80 rounded-2xl p-3">
                   <p className="text-xs sm:text-[13px] text-slate-300 font-medium italic leading-relaxed">
-                    “{manifesto}”
+                    {manifesto
+                      ? `“${manifesto}”`
+                      : 'Escribí acá tu manifiesto o recordatorio principal del día (tocá el lápiz para editarlo).'}
                   </p>
                   <button
                     type="button"
@@ -302,7 +319,7 @@ export const LobbyHome: React.FC<LobbyHomeProps> = ({
             type="text"
             value={quickText}
             onChange={(e) => setQuickText(e.target.value)}
-            placeholder="Descargá una idea, gasto o pendiente y apretá Enter (auto-detecta #Hi, @Lobsan, #Sendbox, #AM1...)"
+            placeholder="Descargá una idea, gasto o pendiente y apretá Enter (usá #tema o @persona para conectar)"
             className="flex-1 bg-slate-950 border-2 border-slate-800 focus:border-cyan-400 rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-white placeholder:text-slate-600 outline-none"
           />
           <button
@@ -315,7 +332,7 @@ export const LobbyHome: React.FC<LobbyHomeProps> = ({
         </form>
       </section>
 
-      {/* 5 LIVE MODULE CARDS */}
+      {/* 6 LIVE MODULE CARDS */}
       <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
         {/* MODULE 1: CALENDARIO / RUTINA */}
         <div
@@ -339,7 +356,7 @@ export const LobbyHome: React.FC<LobbyHomeProps> = ({
             <div>
               <h2 className="text-lg font-black text-white">Rutina & Calendario</h2>
               <p className="text-xs text-slate-400 font-semibold mt-0.5">
-                Rutinario, obligatorias, Brain Dump diario y recompensas
+                Rutinario, obligatorias, pendientes y bóveda de recompensas
               </p>
             </div>
 
@@ -452,7 +469,7 @@ export const LobbyHome: React.FC<LobbyHomeProps> = ({
           </button>
         </div>
 
-        {/* MODULE 3: CEREBRO & GRANJA 3D */}
+        {/* MODULE 3: CEREBRO (TABLERO & NOTAS) */}
         <div
           onClick={() => onSelectModule('cerebro')}
           className="duo-card group cursor-pointer p-5 bg-gradient-to-b from-slate-900/95 to-purple-950/25 border-purple-500/40 hover:border-purple-400 flex flex-col justify-between gap-4"
@@ -471,32 +488,26 @@ export const LobbyHome: React.FC<LobbyHomeProps> = ({
             </div>
 
             <div>
-              <h2 className="text-lg font-black text-white">Cerebro & Granja 3D</h2>
+              <h2 className="text-lg font-black text-white">Cerebro & Notas</h2>
               <p className="text-xs text-slate-400 font-semibold mt-0.5">
-                Matriz de Acción, Notas y tus 4 impresoras 3D
+                Matriz de Acción (4 columnas) y notas permanentes
               </p>
             </div>
 
             <div className="bg-slate-950/70 border border-slate-800 rounded-2xl p-3 space-y-2">
               <div className="flex items-center justify-between text-xs font-extrabold">
-                <span className="text-slate-400 flex items-center gap-1">
-                  <Cpu className="w-3.5 h-3.5 text-orange-400" /> Impresoras activas
-                </span>
-                <span className="font-mono text-emerald-300">
-                  {telemetry.brain.printersPrinting}/{telemetry.brain.printersTotal} imprimiendo
+                <span className="text-slate-400">Tarjetas abiertas</span>
+                <span className="font-mono text-purple-300">
+                  {telemetry.brain.totalOpenCards} pendientes
                 </span>
               </div>
 
               <div className="flex items-center justify-between text-[11px] font-bold pt-1 border-t border-slate-800/80">
-                <span className="text-slate-300">
-                  {telemetry.brain.totalOpenCards} tarjetas • {telemetry.brain.activeOrders3D}{' '}
-                  pedidos 3D
+                <span className="text-slate-300 flex items-center gap-1">
+                  <BookMarked className="w-3.5 h-3.5 text-cyan-400" /> {telemetry.brain.notesCount}{' '}
+                  notas guardadas
                 </span>
-                {telemetry.brain.printersMaintenance > 0 && (
-                  <span className="text-rose-400">
-                    🔧 {telemetry.brain.printersMaintenance} mant.
-                  </span>
-                )}
+                <span className="text-purple-300">Vinculado a Rutina</span>
               </div>
             </div>
           </div>
@@ -505,7 +516,62 @@ export const LobbyHome: React.FC<LobbyHomeProps> = ({
             type="button"
             className="w-full duo-btn-purple text-white font-black py-2.5 rounded-2xl text-xs flex items-center justify-center gap-1.5"
           >
-            <span>Abrir Cerebro & 3D</span>
+            <span>Abrir Cerebro</span>
+            <ArrowRight className="w-4 h-4 stroke-[3]" />
+          </button>
+        </div>
+
+        {/* MODULE 4: GRANJA 3D */}
+        <div
+          onClick={() => onSelectModule('farm3d')}
+          className="duo-card group cursor-pointer p-5 bg-gradient-to-b from-slate-900/95 to-orange-950/25 border-orange-500/40 hover:border-orange-400 flex flex-col justify-between gap-4"
+        >
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <div className="w-12 h-12 rounded-2xl bg-orange-500/20 border border-orange-500/50 text-orange-300 flex items-center justify-center group-hover:scale-105 transition-transform">
+                <Cpu className="w-6 h-6" />
+              </div>
+
+              {telemetry.farm3d.lowStockCount > 0 && (
+                <span className="text-[11px] font-mono font-black px-2.5 py-1 rounded-xl bg-amber-950/80 text-amber-300 border border-amber-700/60">
+                  🧵 {telemetry.farm3d.lowStockCount} bajo stock
+                </span>
+              )}
+            </div>
+
+            <div>
+              <h2 className="text-lg font-black text-white">Granja 3D</h2>
+              <p className="text-xs text-slate-400 font-semibold mt-0.5">
+                Impresoras, pedidos, calculadora de costos y stock PLA
+              </p>
+            </div>
+
+            <div className="bg-slate-950/70 border border-slate-800 rounded-2xl p-3 space-y-2">
+              <div className="flex items-center justify-between text-xs font-extrabold">
+                <span className="text-slate-400">Impresoras activas</span>
+                <span className="font-mono text-emerald-300">
+                  {telemetry.farm3d.printersPrinting}/{telemetry.farm3d.printersTotal} produciendo
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between text-[11px] font-bold pt-1 border-t border-slate-800/80">
+                <span className="text-slate-300">
+                  {telemetry.farm3d.activeOrders3D} pedidos activos
+                </span>
+                {telemetry.farm3d.printersMaintenance > 0 && (
+                  <span className="text-rose-400">
+                    🔧 {telemetry.farm3d.printersMaintenance} mant.
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="w-full duo-btn-orange text-white font-black py-2.5 rounded-2xl text-xs flex items-center justify-center gap-1.5"
+          >
+            <span>Abrir Granja 3D</span>
             <ArrowRight className="w-4 h-4 stroke-[3]" />
           </button>
         </div>

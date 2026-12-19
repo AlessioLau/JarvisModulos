@@ -59,14 +59,7 @@ export const TASK_AREAS: Record<
   }
 };
 
-export const DEFAULT_MICRO_HABIT_LABELS: string[] = [
-  'Creatina',
-  'Dientes',
-  '10p Lectura',
-  'Duolingo',
-  'Hacer cama',
-  'Server Coop'
-];
+export const DEFAULT_MICRO_HABIT_LABELS: string[] = [];
 
 export const formatActiveDays = (activeDays?: number[]): string => {
   if (!activeDays || activeDays.length === 0 || activeDays.length === 7) {
@@ -102,86 +95,7 @@ const STORAGE_KEYS = {
   STATS: 'jarvis_daily_stats_v1'
 };
 
-export const DEFAULT_TASK_TEMPLATES: Task[] = [
-  {
-    id: 'm1',
-    title: 'Estudio / Programación',
-    description: 'Sesión enfocada de estudio profundo',
-    category: 'mandatory',
-    completed: false,
-    icon: 'book',
-    area: 'facu',
-    hasCounter: true,
-    currentValue: 0,
-    targetValue: 3,
-    unit: 'hs',
-    activeDays: [1, 2, 3, 4, 5, 6, 0]
-  },
-  {
-    id: 'm2',
-    title: 'Rutina de Gym / Ejercicio',
-    description: 'Entrenamiento físico (3 días por semana)',
-    category: 'mandatory',
-    completed: false,
-    icon: 'dumbbell',
-    area: 'salud',
-    hasCounter: true,
-    currentValue: 0,
-    targetValue: 1,
-    unit: 'h',
-    activeDays: [1, 3, 5]
-  },
-  {
-    id: 'o1',
-    title: 'Revisar impresoras 3D y pedidos',
-    description: 'Chequear Hi y Enders produciendo',
-    category: 'optional',
-    completed: false,
-    icon: 'sparkles',
-    area: '3d',
-    hasCounter: false
-  },
-  {
-    id: 'o2',
-    title: 'Anotar gastos en Jarvis Finanzas',
-    description: 'Mantener al día gastos del día',
-    category: 'optional',
-    completed: false,
-    icon: 'check-circle',
-    area: 'personal',
-    hasCounter: false
-  },
-  {
-    id: 'r1',
-    title: '3hs de Gaming / Videojuegos',
-    description: 'Disfruta sin culpa, ¡te lo ganaste!',
-    category: 'reward',
-    completed: false,
-    rewardDuration: '3 hs',
-    claimed: false,
-    icon: 'gamepad'
-  },
-  {
-    id: 'r2',
-    title: 'Ver Película o Serie',
-    description: 'Capítulo o maratón relax nocturno',
-    category: 'reward',
-    completed: false,
-    rewardDuration: '2 hs',
-    claimed: false,
-    icon: 'tv'
-  },
-  {
-    id: 'r3',
-    title: 'Tiempo libre / Salida relajada',
-    description: 'Desconexión total de responsabilidades',
-    category: 'reward',
-    completed: false,
-    rewardDuration: 'Libre',
-    claimed: false,
-    icon: 'gift'
-  }
-];
+export const DEFAULT_TASK_TEMPLATES: Task[] = [];
 
 export const getTodayKey = (): string => {
   return format(new Date(), 'yyyy-MM-dd');
@@ -421,42 +335,8 @@ export const calculateStreak = (records: Record<string, DayRecord>): StreakStats
 };
 
 export const seedInitialHistoryIfEmpty = () => {
-  const existing = getSavedRecords();
-  if (Object.keys(existing).length > 0) return;
-
-  const records: Record<string, DayRecord> = {};
-  const today = new Date();
-  const templates = getTaskTemplates();
-  const microLabels = getMicroHabitTemplates();
-
-  for (let i = 4; i >= 0; i--) {
-    const d = subDays(today, i);
-    const dateStr = format(d, 'yyyy-MM-dd');
-    const rec = createDayRecordFromTemplate(dateStr, templates, microLabels);
-
-    if (i === 1 || i === 2) {
-      rec.tasks = rec.tasks.map((t) => {
-        if (t.category === 'mandatory') {
-          return {
-            ...t,
-            completed: true,
-            currentValue: t.targetValue
-          };
-        }
-        if (t.category === 'reward') {
-          return {
-            ...t,
-            claimed: true
-          };
-        }
-        return t;
-      });
-    }
-
-    records[dateStr] = calculateRecordStats(rec);
-  }
-
-  saveRecords(records);
+  // Clean production start: do not inject mock/demo days automatically.
+  return;
 };
 
 // --- BIDIRECTIONAL BRIDGE: ModuloCalendario <-> ModuloCerebro ---

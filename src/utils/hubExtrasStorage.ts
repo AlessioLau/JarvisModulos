@@ -123,61 +123,8 @@ export const MOOD_OPTIONS: {
 
 export const createInitialHubExtras = (): HubExtrasState => ({
   focusSessions: [],
-  facuSubjects: [
-    {
-      id: 'sub-aco',
-      code: 'ACO',
-      name: 'Arquitectura de Computadoras',
-      status: 'final',
-      classesDone: 14,
-      classesTotal: 20,
-      nextExamDate: '2026-12-18',
-      nextExamLabel: 'Final Diciembre',
-      notes: 'Repasar resúmenes propios y parciales viejos'
-    },
-    {
-      id: 'sub-bdd',
-      code: 'BDD',
-      name: 'Bases de Datos',
-      status: 'final',
-      classesDone: 16,
-      classesTotal: 20,
-      nextExamDate: '2026-12-22',
-      nextExamLabel: 'Final Diciembre',
-      notes: 'Normalización, SQL y transacciones'
-    },
-    {
-      id: 'sub-am1',
-      code: 'AM1',
-      name: 'Análisis Matemático I',
-      status: 'final',
-      classesDone: 8,
-      classesTotal: 24,
-      nextExamDate: '2027-02-15',
-      nextExamLabel: 'Final Febrero',
-      notes: 'Clases grabadas + guía práctica de integrales y series'
-    },
-    {
-      id: 'sub-am2',
-      code: 'AM2',
-      name: 'Análisis Matemático II',
-      status: 'cursando',
-      classesDone: 4,
-      classesTotal: 24,
-      notes: 'Seguir al día con prácticos'
-    },
-    {
-      id: 'sub-f2',
-      code: 'F2',
-      name: 'Física II',
-      status: 'cursando',
-      classesDone: 3,
-      classesTotal: 20,
-      notes: 'Electromagnetismo y laboratorios'
-    }
-  ],
-  manifesto:
-    'Hoy gano cumpliendo primero lo obligatorio: estudiar con foco real, cuidar mi cuerpo y avanzar en mis proyectos sin dispersarme. Si se traba algo, bajo el ruido, divido en un paso chico y arranco 15 minutos. Las recompensas se disfrutan el doble cuando el día está ganado.',
+  facuSubjects: [],
+  manifesto: '',
   moodByDate: {}
 });
 

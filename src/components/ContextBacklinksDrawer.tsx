@@ -5,6 +5,7 @@ import { formatMoney } from '../../ModuloFinanzas/src/utils/currency';
 import { getSavedRecords } from '../../ModuloCalendario/src/utils/storage';
 import { loadFinanceState } from '../../ModuloFinanzas/src/utils/storage';
 import { loadBrainState } from '../../ModuloCerebro/src/utils/storage';
+import { loadFarm3DState } from '../../Modulo3D/src/storage';
 import { HubModule } from './LobbyHome';
 import {
   X,
@@ -119,7 +120,8 @@ export const ContextBacklinksDrawer: React.FC<ContextBacklinksDrawerProps> = ({
           });
         }
       }
-      for (const o of brain.orders3d) {
+      const farm3d = loadFarm3DState();
+      for (const o of farm3d.orders3d) {
         if (o.client.toLowerCase().includes(q) || o.title.toLowerCase().includes(q)) {
           list.push({
             type: 'order3d',
@@ -508,10 +510,24 @@ export const ContextBacklinksDrawer: React.FC<ContextBacklinksDrawerProps> = ({
               {/* 5. GRANJA 3D & NOTAS */}
               {(bundle.orders3d.length > 0 || bundle.printers.length > 0 || bundle.notes.length > 0) && (
                 <section className="space-y-2">
-                  <h4 className="text-xs font-black uppercase tracking-wider text-orange-300 flex items-center gap-1.5">
-                    <Cpu className="w-4 h-4" />
-                    <span>3D & Notas ({bundle.orders3d.length + bundle.printers.length + bundle.notes.length})</span>
-                  </h4>
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-xs font-black uppercase tracking-wider text-orange-300 flex items-center gap-1.5">
+                      <Cpu className="w-4 h-4" />
+                      <span>3D & Notas ({bundle.orders3d.length + bundle.printers.length + bundle.notes.length})</span>
+                    </h4>
+                    {(bundle.orders3d.length > 0 || bundle.printers.length > 0) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onNavigateModule('farm3d');
+                          onClose();
+                        }}
+                        className="text-[11px] font-bold text-orange-400 hover:underline"
+                      >
+                        Ir a 3D →
+                      </button>
+                    )}
+                  </div>
                   <div className="space-y-1.5">
                     {bundle.printers.map((p) => (
                       <div

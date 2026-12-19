@@ -22,7 +22,7 @@ import { formatMoney } from '../../ModuloFinanzas/src/utils/currency';
 import { CategoryId, Currency, TransactionType } from '../../ModuloFinanzas/src/types';
 import { loadBrainState, saveBrainState } from '../../ModuloCerebro/src/utils/storage';
 import { BoardColumnId, BrainArea } from '../../ModuloCerebro/src/types';
-import { format, subDays } from 'date-fns';
+import { loadFarm3DState } from '../../Modulo3D/src/storage';
 
 export const KNOWLEDGE_STORAGE_KEY = 'jarvis_knowledge_graph_v1';
 
@@ -35,96 +35,7 @@ export const TOPIC_KINDS: { id: TopicKind; label: string; prefix: string; defaul
   { id: 'tema', label: 'Tema / Hábito', prefix: '#', defaultColor: '#10b981' }
 ];
 
-export const DEFAULT_TOPICS: JarvisTopic[] = [
-  {
-    id: 'top-hi',
-    name: 'Creality Hi',
-    slug: 'hi',
-    kind: 'maquina',
-    aliases: ['hi', 'creality hi', 'boquilla hi'],
-    colorHex: '#f97316'
-  },
-  {
-    id: 'top-lobsan',
-    name: 'Lobsan',
-    slug: 'lobsan',
-    kind: 'cliente',
-    aliases: ['lobsan'],
-    colorHex: '#fb923c'
-  },
-  {
-    id: 'top-sendbox',
-    name: 'Sendbox',
-    slug: 'sendbox',
-    kind: 'proyecto',
-    aliases: ['sendbox', 'send', 'bfg', 'autogestion', 'autogestión', 'sitrack', 'paycloud'],
-    colorHex: '#38bdf8'
-  },
-  {
-    id: 'top-coopta',
-    name: 'Coopta',
-    slug: 'coopta',
-    kind: 'proyecto',
-    aliases: ['coopta', 'picking'],
-    colorHex: '#06b6d4'
-  },
-  {
-    id: 'top-am1',
-    name: 'AM1',
-    slug: 'am1',
-    kind: 'materia',
-    aliases: ['am1', 'analisis matematico'],
-    colorHex: '#a855f7'
-  },
-  {
-    id: 'top-aco',
-    name: 'ACO',
-    slug: 'aco',
-    kind: 'materia',
-    aliases: ['aco'],
-    colorHex: '#c084fc'
-  },
-  {
-    id: 'top-jarvis',
-    name: 'Jarvis',
-    slug: 'jarvis',
-    kind: 'proyecto',
-    aliases: ['jarvis', 'olua', 'vps', 'hostinger'],
-    colorHex: '#22d3ee'
-  },
-  {
-    id: 'top-ana',
-    name: 'Ana',
-    slug: 'ana',
-    kind: 'persona',
-    aliases: ['ana'],
-    colorHex: '#f472b6'
-  },
-  {
-    id: 'top-thiago',
-    name: 'Thiago',
-    slug: 'thiago',
-    kind: 'persona',
-    aliases: ['thiago'],
-    colorHex: '#818cf8'
-  },
-  {
-    id: 'top-gym',
-    name: 'Gym',
-    slug: 'gym',
-    kind: 'tema',
-    aliases: ['gym', 'gimnasio'],
-    colorHex: '#10b981'
-  },
-  {
-    id: 'top-pa',
-    name: 'Pa (Pedidos)',
-    slug: 'pa',
-    kind: 'cliente',
-    aliases: ['pedido de pa', 'vasos pa', 'marine pa', 'pedido pa'],
-    colorHex: '#fbbf24'
-  }
-];
+export const DEFAULT_TOPICS: JarvisTopic[] = [];
 
 export const slugify = (text: string): string =>
   text
@@ -214,72 +125,11 @@ export const extractMoneyHint = (
   return { amount: null, currency: isUsd ? 'USD' : 'ARS', type: isIncome ? 'income' : 'expense' };
 };
 
-export const createSeedKnowledgeState = (): KnowledgeState => {
-  const today = new Date();
-  const d0 = format(today, 'yyyy-MM-dd');
-  const d1 = format(subDays(today, 1), 'yyyy-MM-dd');
-  const d2 = format(subDays(today, 2), 'yyyy-MM-dd');
-
-  const blocks: DumpBlock[] = [
-    {
-      id: 'blk-1',
-      date: d2,
-      createdAt: `${d2}T18:20:00`,
-      text: 'Compre boquilla para Hi 20k y 10 maquinas de reloj 23k para pedido @Lobsan',
-      order: 1
-    },
-    {
-      id: 'blk-2',
-      date: d1,
-      createdAt: `${d1}T11:10:00`,
-      text: 'Reunion #Sendbox con @Thiago: falta que @Ana termine calculo de tarifa por tipo de bulto',
-      order: 1
-    },
-    {
-      id: 'blk-3',
-      date: d1,
-      createdAt: `${d1}T21:40:00`,
-      text: 'Desatascar boquilla #Hi — bajar 10 grados al perfil de extrusor PLA',
-      order: 2
-    },
-    {
-      id: 'blk-4',
-      date: d0,
-      createdAt: `${d0}T09:15:00`,
-      text: 'Avanzar con #Jarvis: dump por bloques con backlinks bidireccionales antes de pasar a GeneXus',
-      order: 1
-    },
-    {
-      id: 'blk-5',
-      date: d0,
-      createdAt: `${d0}T09:16:00`,
-      text: 'Repasar parcial de #AM1 y preparar final de #ACO hoy 3hs',
-      order: 2
-    }
-  ];
-
-  const links: EntityLink[] = [];
-  for (const blk of blocks) {
-    const matched = detectTopicsInText(blk.text, DEFAULT_TOPICS);
-    for (const top of matched) {
-      links.push({
-        id: `lnk-seed-${blk.id}-${top.id}`,
-        fromType: 'dump',
-        fromId: blk.id,
-        toType: 'topic',
-        toId: top.id,
-        origin: 'auto',
-        createdAt: blk.createdAt
-      });
-    }
-  }
-
-  return {
-    blocks,
-    topics: DEFAULT_TOPICS,
-    links
-  };
-};
+export const createSeedKnowledgeState = (): KnowledgeState => ({
+  blocks: [],
+  topics: [],
+  links: []
+});
 
 export const loadKnowledgeState = (): KnowledgeState => {
   try {
@@ -378,6 +228,7 @@ export const resolveContextBundle = (
   const records = getSavedRecords();
   const finance = loadFinanceState();
   const brain = loadBrainState();
+  const farm3d = loadFarm3DState();
 
   let title = overrideTitle || 'Contexto';
   let subtitle = '';
@@ -554,7 +405,7 @@ export const resolveContextBundle = (
 
   // 5. ORDERS 3D & PRINTERS & NOTES
   const orders3d: CrossModuleMatch[] = [];
-  for (const o of brain.orders3d) {
+  for (const o of farm3d.orders3d) {
     if (matchesActiveTopics(`${o.client} ${o.title} ${o.note || ''}`)) {
       orders3d.push({
         type: 'order3d',
@@ -569,7 +420,7 @@ export const resolveContextBundle = (
   }
 
   const printers: CrossModuleMatch[] = [];
-  for (const p of brain.printers) {
+  for (const p of farm3d.printers) {
     if (matchesActiveTopics(`${p.nickname} ${p.name} ${p.currentJob || ''} ${p.note || ''}`)) {
       printers.push({
         type: 'printer',

@@ -1,15 +1,14 @@
 import React, { useState } from 'react';
 import { Calculator, Copy, Check, Sparkles, DollarSign, Clock, Scale, Wrench } from 'lucide-react';
-import { sound } from '../utils/sound';
 
 export const Calculator3D: React.FC = () => {
-  const [pieceName, setPieceName] = useState('Reloj personalizado / Busto');
-  const [grams, setGrams] = useState('120');
+  const [pieceName, setPieceName] = useState('');
+  const [grams, setGrams] = useState('100');
   const [spoolPrice, setSpoolPrice] = useState('22000');
-  const [printHours, setPrintHours] = useState('4.5');
-  const [hourCost, setHourCost] = useState('350'); // luz + desgaste máquina/boquilla
-  const [extraCost, setExtraCost] = useState('3500'); // ej. máquina de reloj, imanes, packaging
-  const [failMarginPct, setFailMarginPct] = useState('10'); // % desperdicio / fallos
+  const [printHours, setPrintHours] = useState('3');
+  const [hourCost, setHourCost] = useState('350');
+  const [extraCost, setExtraCost] = useState('0');
+  const [failMarginPct, setFailMarginPct] = useState('10');
   const [retailMult, setRetailMult] = useState('2.8');
   const [wholesaleMult, setWholesaleMult] = useState('1.8');
   const [quantity, setQuantity] = useState('1');
@@ -43,79 +42,29 @@ export const Calculator3D: React.FC = () => {
   const fmt = (n: number) => `$${n.toLocaleString('es-AR')}`;
 
   const handleCopyQuote = () => {
-    sound.playCheck();
     const text = `🖨️ Presupuesto 3D — ${pieceName || 'Pieza 3D'}
 • Cantidad: ${qty} u.
 • Precio Minorista: ${fmt(unitRetail)} c/u${qty > 1 ? ` (Total: ${fmt(totalRetail)})` : ''}
 • Precio Revendedor / Mayorista: ${fmt(unitWholesale)} c/u${qty > 1 ? ` (Total: ${fmt(totalWholesale)})` : ''}
-(Costo base estimado interno: ${fmt(unitRealCost)} c/u — ${g}g PLA, ${hrs}hs)`;
+(Costo base estimado interno: ${fmt(unitRealCost)} c/u — ${g}g, ${hrs}hs)`;
     navigator.clipboard?.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const applyPreset = (
-    name: string,
-    gVal: string,
-    hVal: string,
-    eVal: string
-  ) => {
-    sound.playClick();
-    setPieceName(name);
-    setGrams(gVal);
-    setPrintHours(hVal);
-    setExtraCost(eVal);
-  };
-
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-      {/* Left: Inputs */}
       <div className="lg:col-span-7 duo-card p-4 sm:p-5 bg-slate-900/90 flex flex-col gap-4">
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <div className="flex items-center gap-2">
-            <Calculator className="w-5 h-5 text-orange-400" />
-            <div>
-              <h3 className="text-sm font-black uppercase tracking-wider text-white">
-                Calculadora de Costos & Presupuestos 3D
-              </h3>
-              <p className="text-[11px] text-slate-400 font-medium">
-                Calculá costo real + precio minorista y revendedor en segundos
-              </p>
-            </div>
+        <div className="flex items-center gap-2">
+          <Calculator className="w-5 h-5 text-orange-400" />
+          <div>
+            <h3 className="text-sm font-black uppercase tracking-wider text-white">
+              Calculadora de Costos & Presupuestos 3D
+            </h3>
+            <p className="text-[11px] text-slate-400 font-medium">
+              Calculá costo real + precio minorista y revendedor en segundos
+            </p>
           </div>
-        </div>
-
-        {/* Presets rápidos */}
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-[10px] font-black uppercase text-slate-500 mr-1">Presets:</span>
-          <button
-            type="button"
-            onClick={() => applyPreset('Reloj pared 3D', '140', '4.5', '3500')}
-            className="text-[10px] font-black px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-orange-500/20 text-slate-300 hover:text-orange-300 border border-slate-700"
-          >
-            ⏰ Reloj (140g + máq.)
-          </button>
-          <button
-            type="button"
-            onClick={() => applyPreset('Vaso / Mate 3D', '160', '5.5', '1500')}
-            className="text-[10px] font-black px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-orange-500/20 text-slate-300 hover:text-orange-300 border border-slate-700"
-          >
-            🍺 Vaso/Mate (160g)
-          </button>
-          <button
-            type="button"
-            onClick={() => applyPreset('Busto porta collares', '110', '4', '0')}
-            className="text-[10px] font-black px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-orange-500/20 text-slate-300 hover:text-orange-300 border border-slate-700"
-          >
-            🗿 Busto (110g)
-          </button>
-          <button
-            type="button"
-            onClick={() => applyPreset('Llavero / Sello', '25', '0.8', '300')}
-            className="text-[10px] font-black px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-orange-500/20 text-slate-300 hover:text-orange-300 border border-slate-700"
-          >
-            🔑 Chico (25g)
-          </button>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -126,6 +75,7 @@ export const Calculator3D: React.FC = () => {
               </label>
               <input
                 type="text"
+                placeholder="Ej: Maceta / Soporte / Llavero"
                 value={pieceName}
                 onChange={(e) => setPieceName(e.target.value)}
                 className="w-full bg-slate-950 border-2 border-slate-800 focus:border-orange-400 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none"
@@ -147,7 +97,7 @@ export const Calculator3D: React.FC = () => {
 
           <div>
             <label className="flex items-center gap-1 text-[10px] font-black uppercase text-slate-400 mb-1">
-              <Scale className="w-3 h-3 text-orange-400" /> Gramos PLA por pieza (g)
+              <Scale className="w-3 h-3 text-orange-400" /> Gramos filamento por pieza (g)
             </label>
             <input
               type="number"
@@ -202,7 +152,7 @@ export const Calculator3D: React.FC = () => {
 
           <div>
             <label className="block text-[10px] font-black uppercase text-slate-400 mb-1">
-              Extras por pieza (reloj, imán, caja)
+              Extras por pieza (accesorios, caja)
             </label>
             <input
               type="number"
@@ -229,7 +179,6 @@ export const Calculator3D: React.FC = () => {
           </div>
         </div>
 
-        {/* Multipliers */}
         <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-800">
           <div>
             <label className="block text-[10px] font-black uppercase text-emerald-400 mb-1">
@@ -260,7 +209,6 @@ export const Calculator3D: React.FC = () => {
         </div>
       </div>
 
-      {/* Right: Results Card */}
       <div className="lg:col-span-5 duo-card p-4 sm:p-5 bg-gradient-to-br from-slate-900 via-slate-900 to-orange-950/30 border-orange-500/40 flex flex-col justify-between gap-4">
         <div className="space-y-3">
           <div className="flex items-center gap-2">
@@ -270,10 +218,9 @@ export const Calculator3D: React.FC = () => {
             </h4>
           </div>
 
-          {/* Breakdown */}
           <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-3 space-y-1.5 text-xs">
             <div className="flex justify-between text-slate-400 font-semibold">
-              <span>Material ({g}g PLA)</span>
+              <span>Material ({g}g)</span>
               <span className="font-mono text-slate-200">{fmt(Math.round(materialCost))}</span>
             </div>
             <div className="flex justify-between text-slate-400 font-semibold">
@@ -300,7 +247,6 @@ export const Calculator3D: React.FC = () => {
             )}
           </div>
 
-          {/* Minorista */}
           <div className="bg-emerald-950/50 border-2 border-emerald-500/50 rounded-2xl p-3.5">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-black uppercase text-emerald-300">
@@ -323,7 +269,6 @@ export const Calculator3D: React.FC = () => {
             </div>
           </div>
 
-          {/* Mayorista */}
           <div className="bg-cyan-950/50 border-2 border-cyan-500/40 rounded-2xl p-3.5">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-black uppercase text-cyan-300">

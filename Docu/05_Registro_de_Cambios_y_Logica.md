@@ -172,4 +172,25 @@ Reemplazamos el conteo de ticks por **dos anclas de reloj real** persistidas en 
 - **Al volver del segundo plano:** registramos listeners de `document.addEventListener('visibilitychange', ...)`, `window.addEventListener('focus', ...)` y `pageshow`. Apenas desbloqueás el celu o volvés a Jarvis, `syncNow()` recalcula el tiempo exacto contra el reloj del sistema operativo — aunque el navegador haya estado congelado 2 horas sin audio.
 - Además, `useEffect` de persistencia ahora guarda `[accumulatedSeconds, startedAtMs]` (no `elapsedSeconds`), así que un tick atrasado **nunca pisa el timestamp real de inicio**.
 
+---
+
+## 6. Separación de `Modulo3D`, Unificación del Dump y Versión Limpia sin Mocks
+
+**Archivos creados/modificados:**
+- **Nuevo módulo:** [Modulo3D/src/types.ts](file:///c:/Lua/Programacion/ModulosJarvis/Modulo3D/src/types.ts), [storage.ts](file:///c:/Lua/Programacion/ModulosJarvis/Modulo3D/src/storage.ts), [App.tsx](file:///c:/Lua/Programacion/ModulosJarvis/Modulo3D/src/App.tsx), [Calculator3D.tsx](file:///c:/Lua/Programacion/ModulosJarvis/Modulo3D/src/components/Calculator3D.tsx), [FilamentStockPanel.tsx](file:///c:/Lua/Programacion/ModulosJarvis/Modulo3D/src/components/FilamentStockPanel.tsx), [Farm3DModals.tsx](file:///c:/Lua/Programacion/ModulosJarvis/Modulo3D/src/components/Farm3DModals.tsx).
+- **Limpieza de duplicados:** [ModuloCerebro/src/App.tsx](file:///c:/Lua/Programacion/ModulosJarvis/ModuloCerebro/src/App.tsx) (ahora solo Tablero + Notas), [ModuloCalendario/src/App.tsx](file:///c:/Lua/Programacion/ModulosJarvis/ModuloCalendario/src/App.tsx) y [DesktopDashboard.tsx](file:///c:/Lua/Programacion/ModulosJarvis/ModuloCalendario/src/components/DesktopDashboard.tsx) (se quitó `BrainDumpBox`).
+- **Hub & Backup:** [src/App.tsx](file:///c:/Lua/Programacion/ModulosJarvis/src/App.tsx), [LobbyHome.tsx](file:///c:/Lua/Programacion/ModulosJarvis/src/components/LobbyHome.tsx), [unifiedStorage.ts](file:///c:/Lua/Programacion/ModulosJarvis/src/utils/unifiedStorage.ts), [ContextBacklinksDrawer.tsx](file:///c:/Lua/Programacion/ModulosJarvis/src/components/ContextBacklinksDrawer.tsx), [engine.ts](file:///c:/Lua/Programacion/ModulosJarvis/src/knowledge/engine.ts).
+
+### Qué cambió en la lógica y en el código
+1. **Separación de responsabilidades (`Modulo3D` vs `ModuloCerebro`):**
+   - `Modulo3D` guarda su propio estado en `jarvis_3d_state_v1` (incluida en `ALL_JARVIS_KEYS`), se carga con `React.lazy(() => import('../Modulo3D/src/App'))` y suma **alta y eliminación de impresoras** (`PrinterModal` acepta `initialPrinter = null` para crear nuevas máquinas desde cero).
+   - **Migración retrocompatible (`loadFarm3DState`):** si en tu dispositivo ya tenías impresoras, pedidos o filamentos dentro del viejo `jarvis_cerebro_state_v1`, los copia automáticamente la primera vez que abrís `Modulo3D`.
+   - `ContextBacklinksDrawer` y `resolveContextBundle` ahora leen `orders3d` y `printers` desde `loadFarm3DState()` y navegan directo al módulo `'farm3d'`.
+2. **Un único `⚡ Dump` central:**
+   - Se eliminaron `BrainDumpBox.tsx` de `ModuloCalendario` y `DumpInboxPanel.tsx` de `ModuloCerebro`. Toda la captura rápida entra por el módulo global **`⚡ Dump`** (o la barra del Lobby), evitando tener 3 bandejas desconectadas.
+3. **Versión de producción 100% limpia (cero datos mockeados/personales):**
+   - Todos los `createInitial...()` (Calendario, Finanzas, Cerebro, 3D, Salud, Facu, Dump/Temas y Hub Extras) arrancan vacíos (`[]`) y `seedInitialHistoryIfEmpty()` ya no inyecta días falsos.
+   - Se agregó `resetAllJarvisData()` en [unifiedStorage.ts](file:///c:/Lua/Programacion/ModulosJarvis/src/utils/unifiedStorage.ts) conectado al botón **`🧹 Empezar de cero`** en el Lobby (con doble confirmación), que borra las 11 llaves de `ALL_JARVIS_KEYS` en `localStorage` para limpiar datos de prueba viejos en un clic.
+
+
 

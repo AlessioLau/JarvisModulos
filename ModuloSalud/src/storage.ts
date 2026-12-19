@@ -29,95 +29,18 @@ export const SHOPPING_CATEGORIES: { id: ShoppingCategory; label: string; badgeCl
 
 export const createInitialHealthState = (): HealthState => ({
   meals: {
-    lun: {
-      desayuno: 'Huevos revueltos + mate cocido',
-      almuerzo: 'Carne molida de pollo con arroz',
-      merienda: 'Mate + tostadas con queso',
-      cena: 'Omelette jamón, queso y ensalada'
-    },
-    mar: {
-      desayuno: 'Huevos + café con leche',
-      almuerzo: 'Pechuga a la plancha con puré',
-      merienda: 'Yogur con frutas / frutos secos',
-      cena: 'Tarta de verdura o pollo'
-    },
-    mie: {
-      desayuno: 'Huevos con carne molida de pollo',
-      almuerzo: 'Bife con ensalada mixta',
-      merienda: 'Mate + fruta',
-      cena: 'Fideos con bolognesa liviana'
-    },
-    jue: {
-      desayuno: 'Tostadas con huevo y queso',
-      almuerzo: 'Pollo al horno con papas',
-      merienda: 'Mate cocido + galletas de arroz',
-      cena: 'Revuelto de zapallito con huevo'
-    },
-    vie: {
-      desayuno: 'Huevos revueltos + mate',
-      almuerzo: 'Milanesas al horno con ensalada',
-      merienda: 'Licuado / fruta',
-      cena: 'Pizza casera / juntada'
-    },
-    sab: {
-      desayuno: 'Mate + huevos',
-      almuerzo: 'Asado / Bondiola',
-      merienda: 'Mate',
-      cena: 'Libre / Liviano'
-    },
-    dom: {
-      desayuno: 'Mate + tostadas',
-      almuerzo: 'Pastas / Comida familia',
-      merienda: 'Mate',
-      cena: 'Sopa / Omelette rápido'
-    }
+    lun: { desayuno: '', almuerzo: '', merienda: '', cena: '' },
+    mar: { desayuno: '', almuerzo: '', merienda: '', cena: '' },
+    mie: { desayuno: '', almuerzo: '', merienda: '', cena: '' },
+    jue: { desayuno: '', almuerzo: '', merienda: '', cena: '' },
+    vie: { desayuno: '', almuerzo: '', merienda: '', cena: '' },
+    sab: { desayuno: '', almuerzo: '', merienda: '', cena: '' },
+    dom: { desayuno: '', almuerzo: '', merienda: '', cena: '' }
   },
-  favoriteMeals: [
-    'Huevos con carne molida de pollo',
-    'Pechuga a la plancha con arroz',
-    'Omelette jamón y queso',
-    'Bife con ensalada',
-    'Milanesas al horno',
-    'Revuelto de zapallito',
-    'Tarta de verdura'
-  ],
-  shoppingList: [
-    { id: 'sh-1', name: 'Maple de huevos', quantity: '2 maples', category: 'verdu_carne', checked: false, estimatedArs: 11000 },
-    { id: 'sh-2', name: 'Pechuga / Carne molida de pollo', quantity: '2 kg', category: 'verdu_carne', checked: false, estimatedArs: 14000 },
-    { id: 'sh-3', name: 'Queso cremoso y jamón', quantity: '200g c/u', category: 'super', checked: false, estimatedArs: 6500 },
-    { id: 'sh-4', name: 'Yerba + Mate cocido', quantity: '1 kg + 1 caja', category: 'super', checked: false, estimatedArs: 5500 },
-    { id: 'sh-5', name: 'Creatina / Vitaminas', quantity: 'Revisar stock', category: 'farmacia', checked: false }
-  ],
-  medications: [
-    {
-      id: 'med-1',
-      name: 'Vacuna / Ozempic Semanal',
-      scheduleNote: 'Aplicar 1 vez por semana (Martes 10:30 hs)',
-      dosesRemaining: 2,
-      alertThreshold: 1,
-      historyDates: []
-    }
-  ],
-  appointments: [
-    {
-      id: 'apt-1',
-      title: 'Sobreturno Doc. Obesidad (Nueva receta)',
-      place: 'Sanatorio Allende',
-      date: '2026-12-22',
-      time: '10:00',
-      notes: 'Pedir receta para próximo mes de vacuna',
-      completed: false
-    },
-    {
-      id: 'apt-2',
-      title: 'Control Nutricionista',
-      place: 'Consultorio',
-      date: '2026-12-29',
-      time: '16:30',
-      notes: 'Llevar últimos estudios de laboratorio',
-      completed: false
-    }
-  ]
+  favoriteMeals: [],
+  shoppingList: [],
+  medications: [],
+  appointments: []
 });
 
 export const loadHealthState = (): HealthState => {

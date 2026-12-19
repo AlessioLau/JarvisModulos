@@ -10,6 +10,7 @@ import {
 import { loadFinanceState, getCurrentMonthKey } from '../../ModuloFinanzas/src/utils/storage';
 import { convertAmount, formatMoney } from '../../ModuloFinanzas/src/utils/currency';
 import { loadBrainState } from '../../ModuloCerebro/src/utils/storage';
+import { FARM3D_STORAGE_KEY, loadFarm3DState } from '../../Modulo3D/src/storage';
 import { HEALTH_STORAGE_KEY, loadHealthState } from '../../ModuloSalud/src/storage';
 import { DayOfWeekKey } from '../../ModuloSalud/src/types';
 import {
@@ -47,11 +48,14 @@ export interface HubTelemetry {
   brain: {
     urgentCount: number;
     totalOpenCards: number;
+    notesCount: number;
+  };
+  farm3d: {
     printersPrinting: number;
     printersTotal: number;
     printersMaintenance: number;
     activeOrders3D: number;
-    notesCount: number;
+    lowStockCount: number;
   };
   knowledge: {
     blocksCount: number;
@@ -136,13 +140,19 @@ export const readHubTelemetry = (): HubTelemetry => {
       (p) => p.paidInstallments < p.totalInstallments && !p.paidMonths.includes(currentMonth)
     ).length;
 
-  // 3. Brain & 3D Farm telemetry
+  // 3. Brain telemetry
   const brain = loadBrainState();
   const openCards = brain.cards.filter((c) => !c.completed);
   const urgentCount = openCards.filter((c) => c.column === 'urgente').length;
-  const printersPrinting = brain.printers.filter((p) => p.status === 'printing').length;
-  const printersMaintenance = brain.printers.filter((p) => p.status === 'maintenance').length;
-  const activeOrders3D = brain.orders3d.filter((o) => o.stage !== 'listo').length;
+
+  // 3B. 3D Farm telemetry
+  const farm3d = loadFarm3DState();
+  const printersPrinting = farm3d.printers.filter((p) => p.status === 'printing').length;
+  const printersMaintenance = farm3d.printers.filter((p) => p.status === 'maintenance').length;
+  const activeOrders3D = farm3d.orders3d.filter((o) => o.stage !== 'listo').length;
+  const lowStockCount = farm3d.filamentStock.filter(
+    (f) => f.gramsRemaining <= f.lowThreshold
+  ).length;
 
   // 4. Knowledge Graph telemetry
   const knowledge = loadKnowledgeState();
@@ -206,11 +216,14 @@ export const readHubTelemetry = (): HubTelemetry => {
     brain: {
       urgentCount,
       totalOpenCards: openCards.length,
+      notesCount: brain.notes.length
+    },
+    farm3d: {
       printersPrinting,
-      printersTotal: brain.printers.length,
+      printersTotal: farm3d.printers.length,
       printersMaintenance,
       activeOrders3D,
-      notesCount: brain.notes.length
+      lowStockCount
     },
     knowledge: {
       blocksCount: knowledge.blocks.length,
@@ -244,11 +257,19 @@ const ALL_JARVIS_KEYS = [
   'jarvis_micro_habits_v1',
   'jarvis_finanzas_state_v1',
   'jarvis_cerebro_state_v1',
+  FARM3D_STORAGE_KEY,
   KNOWLEDGE_STORAGE_KEY,
   HEALTH_STORAGE_KEY,
   FACU_STORAGE_KEY,
-  HUB_EXTRAS_STORAGE_KEY
+  HUB_EXTRAS_STORAGE_KEY,
+  'jarvis_focus_live_v1'
 ];
+
+export const resetAllJarvisData = () => {
+  for (const key of ALL_JARVIS_KEYS) {
+    localStorage.removeItem(key);
+  }
+};
 
 export const exportMasterJarvisBackup = () => {
   const payload: Record<string, unknown> = {

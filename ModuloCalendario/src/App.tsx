@@ -30,7 +30,6 @@ import { DesktopDashboard } from './components/DesktopDashboard';
 import { PwaInstallBanner } from './components/PwaInstallBanner';
 import { WeekStrip } from './components/WeekStrip';
 import { RutinarioBar } from './components/RutinarioBar';
-import { BrainDumpBox } from './components/BrainDumpBox';
 import { HistorySearchModal } from './components/HistorySearchModal';
 import { ShieldAlert, Sparkles, Gift, CheckCircle2, Lock, Zap, History, Brain, X } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
@@ -297,21 +296,6 @@ export function App() {
     });
   };
 
-  const handleChangeNote = (nextNote: string) => {
-    persistCurrentRecord({
-      ...currentRecord,
-      note: nextNote
-    });
-  };
-
-  const handleExtractDumpTasks = (extractedTasks: Task[], remainingNote: string) => {
-    persistCurrentRecord({
-      ...currentRecord,
-      tasks: [...currentRecord.tasks, ...extractedTasks],
-      note: remainingNote
-    });
-  };
-
   const handleBringRolloverTasks = () => {
     if (rolloverInfo.tasks.length === 0 || !rolloverInfo.sourceDate) return;
     sound.playCheck();
@@ -459,7 +443,6 @@ export function App() {
           optionalTasks={optionalTasks}
           rewardTasks={rewardTasks}
           microHabits={currentRecord.microHabits || []}
-          note={currentRecord.note || ''}
           areaFilter={areaFilter}
           onChangeAreaFilter={setAreaFilter}
           rolloverInfo={rolloverInfo}
@@ -484,8 +467,6 @@ export function App() {
           onToggleMicroHabit={handleToggleMicroHabit}
           onAddMicroHabit={handleAddMicroHabit}
           onRemoveMicroHabit={handleRemoveMicroHabit}
-          onChangeNote={handleChangeNote}
-          onExtractDumpTasks={handleExtractDumpTasks}
           onSyncDayWithTemplates={handleSyncDayWithTemplates}
           onResetToDefaults={handleResetToDefaults}
           onImportRecords={(imported) => {
@@ -739,14 +720,6 @@ export function App() {
               </div>
             </section>
           )}
-
-          {/* 4. BRAIN DUMP DIARIO (colapsable en móvil) */}
-          <BrainDumpBox
-            note={currentRecord.note || ''}
-            onChangeNote={handleChangeNote}
-            onExtractTasks={handleExtractDumpTasks}
-            defaultCollapsed={!currentRecord.note}
-          />
 
           <footer className="pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-500 font-bold flex-wrap gap-2">
             <div className="flex items-center gap-1">

@@ -41,10 +41,14 @@ Documento vivo con el historial completo de todo lo construido hasta hoy en **Ja
 - [x] **⏱️ Timer de Foco + Ruido de Lavadora (Offline):** Cronómetro/Pomodoro por categoría que acredita horas de Estudio automáticamente en `ModuloCalendario`, **persistencia diaria en vivo** (`jarvis_focus_live_v1`) con cierre automático al cambiar de día, pestaña **`📊 Por Día`** con historial diario por categoría + sintetizador Web Audio API (**🌀 Lavadora** y **🌧️ Lluvia**) sin internet.
 - [x] **Backup Total JSON:** Exporta/importa todas las 9 llaves de `localStorage` en un único archivo.
 
-### Fase 5 — Vínculo Bidireccional `Rutina ↔ Cerebro`
+### Fase 5 — Vínculo Bidireccional `Rutina ↔ Cerebro`, `Modulo3D` Separado & Producción Limpia
 - [x] Botón **`🧠 Elevar a Cerebro`** en cada tarea de Rutina (la saca del día para no contaminar la racha y deja la marca `Elevadas a Cerebro este día` en el historial).
 - [x] Botón **`📅 Hoy`** (`Opcional` / `Obligatoria`) en cada tarjeta de Cerebro con badge `En Hoy`.
 - [x] **Sincronización viva bidireccional:** tildar la tarea o sus subtareas en Rutina cierra/actualiza la tarjeta en Cerebro y viceversa.
+- [x] **Separación de `Modulo3D/`** (impresoras con alta/baja, pedidos, calculadora de costos y stock de filamentos) dejando `ModuloCerebro` enfocado en Tablero + Notas.
+- [x] **Unificación del Dump:** eliminados los Dumps duplicados en `ModuloCalendario` y `ModuloCerebro` para centralizar todo en el **`⚡ Dump`** global.
+- [x] **Arranque 100% limpio sin datos mockeados/hardcodeados** + botón **`🧹 Empezar de cero`** en el Lobby.
+- [x] **Fix de Timer de Foco en segundo plano para PWA móvil** usando reloj real `Date.now()` + `visibilitychange`.
 
 ---
 

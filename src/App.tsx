@@ -9,7 +9,8 @@ import {
   exportMasterJarvisBackup,
   HubTelemetry,
   importMasterJarvisBackup,
-  readHubTelemetry
+  readHubTelemetry,
+  resetAllJarvisData
 } from './utils/unifiedStorage';
 import {
   DailyMood,
@@ -34,6 +35,7 @@ import {
   CalendarCheck,
   Wallet,
   Brain,
+  Cpu,
   Utensils,
   Link2,
   Download,
@@ -45,6 +47,7 @@ import { format } from 'date-fns';
 const CalendarioApp = lazy(() => import('../ModuloCalendario/src/App'));
 const FinanzasApp = lazy(() => import('../ModuloFinanzas/src/App'));
 const CerebroApp = lazy(() => import('../ModuloCerebro/src/App'));
+const Farm3DApp = lazy(() => import('../Modulo3D/src/App'));
 const SaludApp = lazy(() => import('../ModuloSalud/src/App'));
 const FacuApp = lazy(() => import('../ModuloFacu/src/App'));
 
@@ -53,7 +56,9 @@ export function App() {
     const saved = localStorage.getItem('jarvis_hub_active_module') as HubModule | null;
     if (
       saved &&
-      ['lobby', 'dump', 'calendario', 'finanzas', 'cerebro', 'salud', 'facu'].includes(saved)
+      ['lobby', 'dump', 'calendario', 'finanzas', 'cerebro', 'farm3d', 'salud', 'facu'].includes(
+        saved
+      )
     ) {
       return saved;
     }
@@ -361,6 +366,23 @@ export function App() {
     e.target.value = '';
   };
 
+  const handleResetAllData = () => {
+    const ok1 = confirm(
+      '¿Querés vaciar TODOS los datos locales de Jarvis OS (Rutina, Finanzas, Cerebro, 3D, Salud, Facu, Dump y Foco) para empezar completamente de cero?'
+    );
+    if (!ok1) return;
+    const ok2 = confirm(
+      'Última confirmación: si querés conservar tus datos actuales, descargá primero un "Backup Total". ¿Confirmás empezar en blanco?'
+    );
+    if (!ok2) return;
+    resetAllJarvisData();
+    setKnowledge(loadKnowledgeState());
+    setExtras(loadHubExtras());
+    setReloadNonce((n) => n + 1);
+    setTelemetry(readHubTelemetry());
+    alert('✓ Jarvis OS quedó completamente limpio y listo para tus datos reales.');
+  };
+
   const navButtons: {
     id: HubModule;
     label: string;
@@ -402,6 +424,13 @@ export function App() {
       shortLabel: 'Cerebro',
       icon: <Brain className="w-4 h-4" />,
       activeClass: 'bg-purple-500 text-white shadow-duo-purple'
+    },
+    {
+      id: 'farm3d',
+      label: '3D',
+      shortLabel: '3D',
+      icon: <Cpu className="w-4 h-4" />,
+      activeClass: 'bg-orange-500 text-slate-950 shadow-duo-orange'
     },
     {
       id: 'salud',
@@ -533,6 +562,7 @@ export function App() {
               onOpenFocusTimer={() => setFocusOpen(true)}
               onExportMaster={exportMasterJarvisBackup}
               onImportMaster={handleImportMaster}
+              onResetAllData={handleResetAllData}
             />
           )}
           {activeModule === 'dump' && (
@@ -561,6 +591,7 @@ export function App() {
           {activeModule === 'calendario' && <CalendarioApp />}
           {activeModule === 'finanzas' && <FinanzasApp />}
           {activeModule === 'cerebro' && <CerebroApp />}
+          {activeModule === 'farm3d' && <Farm3DApp />}
           {activeModule === 'salud' && <SaludApp />}
           {activeModule === 'facu' && <FacuApp />}
         </Suspense>

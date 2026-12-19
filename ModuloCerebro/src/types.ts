@@ -86,4 +86,4 @@ export interface BrainState {
 }
 
 export type ViewMode = 'mobile' | 'desktop';
-export type ActiveSection = 'board' | 'farm3d' | 'dump' | 'notes';
+export type ActiveSection = 'board' | 'notes';
