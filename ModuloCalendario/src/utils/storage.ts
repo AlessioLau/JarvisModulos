@@ -227,17 +227,29 @@ export const calculateRecordStats = (record: DayRecord): DayRecord => {
 };
 
 /**
- * Finds unfinished non-reward tasks from the most recent previous day (up to 7 days back)
- * that do not already exist in the current day's record (matched by normalized title).
+ * Finds unfinished one-off tasks from previous days (up to 7 days back)
+ * that have NOT already been:
+ *  - present in today's record (or elevated today)
+ *  - completed on any newer day between the source day and selectedDateStr
+ *  - elevated to Cerebro on any newer day between the source day and selectedDateStr
+ *  - explicitly dismissed from rollover (rolloverDismissed)
+ *  - matching a recurring habit template (so fixed habits like Gym never roll over onto rest days)
  */
 export const findRolloverTasks = (
   selectedDateStr: string,
   records: Record<string, DayRecord>,
-  currentRecord: DayRecord
+  currentRecord: DayRecord,
+  recurringTemplates: Task[] = getTaskTemplates()
 ): { sourceDate: string | null; tasks: Task[] } => {
-  const currentTitles = new Set(
-    currentRecord.tasks.map((t) => t.title.trim().toLowerCase())
-  );
+  const norm = (s: string) => s.trim().toLowerCase();
+
+  // Titles already handled today or owned by recurring habit templates
+  const resolvedTitles = new Set<string>([
+    ...currentRecord.tasks.map((t) => norm(t.title)),
+    ...(currentRecord.elevatedToBrain || []).map((e) => norm(e.title)),
+    ...recurringTemplates.filter((t) => !t.isOneOff).map((t) => norm(t.title))
+  ]);
+
   const selectedDate = parseISO(selectedDateStr);
 
   for (let i = 1; i <= 7; i++) {
@@ -245,16 +257,30 @@ export const findRolloverTasks = (
     const prevRec = records[prevDateStr];
     if (!prevRec) continue;
 
-    // Prioritize unfinished one-off tasks, or unfinished optional/mandatory tasks not already in today
+    // 1. Mark tasks elevated to Cerebro on this day as resolved (so older days won't resurrect them)
+    for (const elev of prevRec.elevatedToBrain || []) {
+      resolvedTitles.add(norm(elev.title));
+    }
+
+    // 2. Collect truly unfinished one-off tasks from this day that weren't resolved on a newer day
     const pending = prevRec.tasks.filter(
       (t) =>
+        t.isOneOff === true &&
         t.category !== 'reward' &&
         !t.completed &&
-        !currentTitles.has(t.title.trim().toLowerCase())
+        !t.rolloverDismissed &&
+        !resolvedTitles.has(norm(t.title))
     );
 
     if (pending.length > 0) {
       return { sourceDate: prevDateStr, tasks: pending };
+    }
+
+    // 3. Before walking further back to older days, mark every task completed or dismissed on this day as resolved
+    for (const t of prevRec.tasks) {
+      if (t.completed || t.rolloverDismissed) {
+        resolvedTitles.add(norm(t.title));
+      }
     }
   }
 

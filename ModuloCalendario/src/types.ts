@@ -48,6 +48,7 @@ export interface Task {
   // Rollover origin tracking (brought from a previous day)
   rolledOverFrom?: string; // original YYYY-MM-DD
   rolloverCount?: number; // number of times carried forward
+  rolloverDismissed?: boolean; // explicitly ignored/dismissed from future rollover prompts
 
   // Bidirectional live link to a ModuloCerebro BrainCard
   linkedCardId?: string;

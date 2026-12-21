@@ -55,6 +55,7 @@ interface DesktopDashboardProps {
   onChangeAreaFilter: (area: TaskArea | 'all') => void;
   rolloverInfo: { sourceDate: string | null; tasks: Task[] };
   onBringRolloverTasks: () => void;
+  onDismissRolloverTasks: () => void;
   allMandatoryDone: boolean;
   completedMandatoryCount: number;
   completionRate: number;
@@ -93,6 +94,7 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
   onChangeAreaFilter,
   rolloverInfo,
   onBringRolloverTasks,
+  onDismissRolloverTasks,
   allMandatoryDone,
   completedMandatoryCount,
   completionRate,
@@ -446,18 +448,34 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
             <div className="bg-indigo-950/50 border-2 border-indigo-500/40 rounded-2xl p-3 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 min-w-0">
                 <History className="w-4 h-4 text-indigo-400 shrink-0" />
-                <p className="text-xs font-bold text-indigo-200 truncate">
-                  Quedaron <strong>{rolloverInfo.tasks.length}</strong> pendientes del{' '}
-                  {format(parseISO(rolloverInfo.sourceDate), 'd MMM', { locale: es })}
-                </p>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-indigo-200 truncate">
+                    Quedaron <strong>{rolloverInfo.tasks.length}</strong> pendiente
+                    {rolloverInfo.tasks.length > 1 ? 's' : ''} del{' '}
+                    {format(parseISO(rolloverInfo.sourceDate), 'd MMM', { locale: es })}
+                  </p>
+                  <p className="text-[11px] text-indigo-300/75 truncate">
+                    {rolloverInfo.tasks.map((t) => t.title).join(' • ')}
+                  </p>
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={onBringRolloverTasks}
-                className="duo-btn-purple text-white text-[11px] font-black px-3 py-1.5 rounded-xl shrink-0 active:scale-95"
-              >
-                Traer a hoy
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={onBringRolloverTasks}
+                  className="duo-btn-purple text-white text-[11px] font-black px-3 py-1.5 rounded-xl active:scale-95"
+                >
+                  Traer a hoy
+                </button>
+                <button
+                  type="button"
+                  onClick={onDismissRolloverTasks}
+                  className="p-1.5 rounded-xl bg-slate-900/80 hover:bg-rose-950 text-slate-400 hover:text-rose-300 border border-slate-800"
+                  title="Descartar estos pendientes viejos"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
           )}
 

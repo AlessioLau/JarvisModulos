@@ -142,8 +142,8 @@ export function App() {
   const streakStats = useMemo(() => calculateStreak(records), [records]);
 
   const rolloverInfo = useMemo(
-    () => findRolloverTasks(selectedDateStr, records, currentRecord),
-    [selectedDateStr, records, currentRecord]
+    () => findRolloverTasks(selectedDateStr, records, currentRecord, templates),
+    [selectedDateStr, records, currentRecord, templates]
   );
 
   const mandatoryTasks = useMemo(
@@ -316,6 +316,26 @@ export function App() {
     );
   };
 
+  const handleDismissRolloverTasks = () => {
+    if (rolloverInfo.tasks.length === 0 || !rolloverInfo.sourceDate) return;
+    sound.playClick();
+    const srcDate = rolloverInfo.sourceDate;
+    const srcRec = records[srcDate];
+    if (!srcRec) return;
+
+    const dismissIds = new Set(rolloverInfo.tasks.map((t) => t.id));
+    const updatedSrc: DayRecord = {
+      ...srcRec,
+      tasks: srcRec.tasks.map((t) =>
+        dismissIds.has(t.id) ? { ...t, rolloverDismissed: true } : t
+      )
+    };
+    const nextRecords = { ...records, [srcDate]: updatedSrc };
+    setRecords(nextRecords);
+    saveRecords(nextRecords);
+    showBridgeToast('✓ Pendientes anteriores descartados (no volverán a aparecer)');
+  };
+
   const handleElevateToBrain = (task: Task, column: BrainTargetColumn) => {
     const cardId = elevateTaskToBrain(task, column, selectedDateStr);
     const trailEntry = {
@@ -447,6 +467,7 @@ export function App() {
           onChangeAreaFilter={setAreaFilter}
           rolloverInfo={rolloverInfo}
           onBringRolloverTasks={handleBringRolloverTasks}
+          onDismissRolloverTasks={handleDismissRolloverTasks}
           allMandatoryDone={allMandatoryDone}
           completedMandatoryCount={completedMandatoryCount}
           completionRate={completionRate}
@@ -518,18 +539,33 @@ export function App() {
             <div className="bg-indigo-950/50 border-2 border-indigo-500/40 rounded-2xl p-2.5 flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 min-w-0">
                 <History className="w-4 h-4 text-indigo-400 shrink-0" />
-                <span className="text-[11px] font-bold text-indigo-200 truncate">
-                  {rolloverInfo.tasks.length} pendientes del{' '}
-                  {format(parseISO(rolloverInfo.sourceDate), 'd MMM', { locale: es })}
-                </span>
+                <div className="min-w-0">
+                  <span className="text-[11px] font-bold text-indigo-200 block truncate">
+                    {rolloverInfo.tasks.length} pendiente{rolloverInfo.tasks.length > 1 ? 's' : ''} del{' '}
+                    {format(parseISO(rolloverInfo.sourceDate), 'd MMM', { locale: es })}
+                  </span>
+                  <span className="text-[10px] text-indigo-300/75 block truncate">
+                    {rolloverInfo.tasks.map((t) => t.title).join(', ')}
+                  </span>
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={handleBringRolloverTasks}
-                className="duo-btn-purple text-white text-[11px] font-black px-2.5 py-1 rounded-xl shrink-0 active:scale-95"
-              >
-                Traer
-              </button>
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleBringRolloverTasks}
+                  className="duo-btn-purple text-white text-[11px] font-black px-2.5 py-1 rounded-xl active:scale-95"
+                >
+                  Traer
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDismissRolloverTasks}
+                  className="p-1.5 rounded-xl bg-slate-900/80 hover:bg-rose-950 text-slate-400 hover:text-rose-300"
+                  title="Descartar estos pendientes viejos"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
           )}
 

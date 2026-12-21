@@ -1,3 +1,6 @@
+# Personal Jarvis backup exports (never push to public GitHub)
+**/JARVIS_OS_BACKUP_*.json
+
 # Python virtualenvs & cache
 **/.venv
 **/__pycache__

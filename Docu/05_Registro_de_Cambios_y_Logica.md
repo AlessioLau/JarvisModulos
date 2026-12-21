@@ -192,5 +192,28 @@ Reemplazamos el conteo de ticks por **dos anclas de reloj real** persistidas en 
    - Todos los `createInitial...()` (Calendario, Finanzas, Cerebro, 3D, Salud, Facu, Dump/Temas y Hub Extras) arrancan vacíos (`[]`) y `seedInitialHistoryIfEmpty()` ya no inyecta días falsos.
    - Se agregó `resetAllJarvisData()` en [unifiedStorage.ts](file:///c:/Lua/Programacion/ModulosJarvis/src/utils/unifiedStorage.ts) conectado al botón **`🧹 Empezar de cero`** en el Lobby (con doble confirmación), que borra las 11 llaves de `ALL_JARVIS_KEYS` en `localStorage` para limpiar datos de prueba viejos en un clic.
 
+---
+
+## 7. Fix de Rollover de Pendientes en `ModuloCalendario` (`findRolloverTasks`)
+
+**Archivos modificados:**
+- [ModuloCalendario/src/types.ts](file:///c:/Lua/Programacion/ModulosJarvis/ModuloCalendario/src/types.ts)
+- [ModuloCalendario/src/utils/storage.ts](file:///c:/Lua/Programacion/ModulosJarvis/ModuloCalendario/src/utils/storage.ts)
+- [ModuloCalendario/src/App.tsx](file:///c:/Lua/Programacion/ModulosJarvis/ModuloCalendario/src/App.tsx)
+- [ModuloCalendario/src/components/DesktopDashboard.tsx](file:///c:/Lua/Programacion/ModulosJarvis/ModuloCalendario/src/components/DesktopDashboard.tsx)
+
+### A. Por qué ocurría el bug (caso real detectado en backup)
+- Si creabas una tarea el **15**, la traías el **18** y la tildabas como completada el **18**, su copia vieja en el registro del **15** seguía con `completed: false`.
+- Al llegar el **19**, `findRolloverTasks` recorría los últimos 7 días hacia atrás sin acumular un conjunto de tareas ya resueltas en días intermedios: al ver el 18 sin pendientes, seguía hasta el 15 y volvía a ofrecer la tarea ya resuelta (y también resucitaba tareas elevadas a Cerebro el 16, o arrastraba hábitos fijos como Gym en días de descanso).
+
+### B. Cómo se resolvió en lógica y código
+1. **`resolvedTitles` acumulativo al retroceder días:** en `findRolloverTasks` arrancamos un `Set<string>` con los títulos ya presentes hoy, elevados hoy y los títulos de **plantillas recurrentes** (`!t.isOneOff`).
+2. **Al retroceder día por día (`i = 1..7`):**
+   - Primero suma al `Set` todos los títulos de `prevRec.elevatedToBrain` (si el 16 se elevó a Cerebro, el 15 ya no la ofrece).
+   - Solo ofrece tareas puntuales (`t.isOneOff === true`), no completadas, no descartadas (`!t.rolloverDismissed`) y que **no** estén en `resolvedTitles`.
+   - Antes de retroceder al día anterior, agrega al `Set` todas las tareas de `prevRec` con `completed === true` o `rolloverDismissed === true` (si el 18 se completó, el 15 ya queda automáticamente cerrado).
+3. **Preview y descarte explícito (`handleDismissRolloverTasks`):** el banner ahora muestra el título de los pendientes antes de traerlos y suma un botón **`✕`** que marca `rolloverDismissed: true` en el día origen para descartar pendientes viejos que decidiste no hacer.
+
+
 
 
