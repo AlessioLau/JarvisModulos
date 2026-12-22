@@ -24,6 +24,7 @@ import {
   getTodayFocusTotals,
   loadHubExtras
 } from './hubExtrasStorage';
+import { ENABLED_MODULES_STORAGE_KEY } from './moduleRegistry';
 import { differenceInCalendarDays, format, parseISO } from 'date-fns';
 
 export interface HubTelemetry {
@@ -262,6 +263,7 @@ const ALL_JARVIS_KEYS = [
   HEALTH_STORAGE_KEY,
   FACU_STORAGE_KEY,
   HUB_EXTRAS_STORAGE_KEY,
+  ENABLED_MODULES_STORAGE_KEY,
   'jarvis_focus_live_v1'
 ];
 

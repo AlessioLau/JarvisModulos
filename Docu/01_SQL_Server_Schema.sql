@@ -22,6 +22,7 @@ CREATE TABLE JarvisUser (
     DisplayCurrency     NVARCHAR(3)    NOT NULL DEFAULT 'ARS', -- 'ARS' | 'USD'
     CareerName          NVARCHAR(120)  NOT NULL DEFAULT 'Ingeniería / Sistemas',
     TotalCareerSubjects INT            NOT NULL DEFAULT 36,
+    EnabledModulesJson  NVARCHAR(300)  NOT NULL DEFAULT '["dump","calendario","cerebro"]',
     CreatedAt           DATETIME2      NOT NULL DEFAULT SYSUTCDATETIME(),
     UpdatedAt           DATETIME2      NOT NULL DEFAULT SYSUTCDATETIME()
 );

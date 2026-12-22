@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { HubTelemetry } from '../utils/unifiedStorage';
 import { DailyMood, MOOD_OPTIONS } from '../utils/hubExtrasStorage';
+import { ConfigurableModuleId, MODULE_CATALOG } from '../utils/moduleRegistry';
 import {
   CalendarCheck,
   Wallet,
@@ -27,7 +28,9 @@ import {
   Pencil,
   Check,
   Trash2,
-  BookMarked
+  BookMarked,
+  Blocks,
+  Plus
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -44,6 +47,7 @@ export type HubModule =
 
 interface LobbyHomeProps {
   telemetry: HubTelemetry;
+  enabledModules: ConfigurableModuleId[];
   manifesto: string;
   todayMood?: DailyMood;
   onUpdateManifesto: (next: string) => void;
@@ -52,6 +56,7 @@ interface LobbyHomeProps {
   onQuickDump: (text: string) => void;
   onOpenExplorer: () => void;
   onOpenFocusTimer: () => void;
+  onOpenModulesManager: () => void;
   onExportMaster: () => void;
   onImportMaster: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onResetAllData: () => void;
@@ -59,6 +64,7 @@ interface LobbyHomeProps {
 
 export const LobbyHome: React.FC<LobbyHomeProps> = ({
   telemetry,
+  enabledModules,
   manifesto,
   todayMood,
   onUpdateManifesto,
@@ -67,10 +73,15 @@ export const LobbyHome: React.FC<LobbyHomeProps> = ({
   onQuickDump,
   onOpenExplorer,
   onOpenFocusTimer,
+  onOpenModulesManager,
   onExportMaster,
   onImportMaster,
   onResetAllData
 }) => {
+  const isEnabled = (id: ConfigurableModuleId) => enabledModules.includes(id);
+  const availableAddons = MODULE_CATALOG.filter(
+    (m) => m.tier === 'addon' && !enabledModules.includes(m.id)
+  );
   const [quickText, setQuickText] = useState('');
   const [savedPing, setSavedPing] = useState(false);
   const [manifestoOpen, setManifestoOpen] = useState(true);
@@ -404,7 +415,8 @@ export const LobbyHome: React.FC<LobbyHomeProps> = ({
           </button>
         </div>
 
-        {/* MODULE 2: FINANZAS */}
+        {/* MODULE 2: FINANZAS (Opcional) */}
+        {isEnabled('finanzas') && (
         <div
           onClick={() => onSelectModule('finanzas')}
           className="duo-card group cursor-pointer p-5 bg-gradient-to-b from-slate-900/95 to-emerald-950/25 border-emerald-500/40 hover:border-emerald-400 flex flex-col justify-between gap-4"
@@ -468,6 +480,7 @@ export const LobbyHome: React.FC<LobbyHomeProps> = ({
             <ArrowRight className="w-4 h-4 stroke-[3]" />
           </button>
         </div>
+        )}
 
         {/* MODULE 3: CEREBRO (TABLERO & NOTAS) */}
         <div
@@ -521,7 +534,8 @@ export const LobbyHome: React.FC<LobbyHomeProps> = ({
           </button>
         </div>
 
-        {/* MODULE 4: GRANJA 3D */}
+        {/* MODULE 4: GRANJA 3D (Opcional) */}
+        {isEnabled('farm3d') && (
         <div
           onClick={() => onSelectModule('farm3d')}
           className="duo-card group cursor-pointer p-5 bg-gradient-to-b from-slate-900/95 to-orange-950/25 border-orange-500/40 hover:border-orange-400 flex flex-col justify-between gap-4"
@@ -575,8 +589,10 @@ export const LobbyHome: React.FC<LobbyHomeProps> = ({
             <ArrowRight className="w-4 h-4 stroke-[3]" />
           </button>
         </div>
+        )}
 
-        {/* MODULE 4: SALUD & COMIDAS */}
+        {/* MODULE 5: SALUD & COMIDAS (Opcional) */}
+        {isEnabled('salud') && (
         <div
           onClick={() => onSelectModule('salud')}
           className="duo-card group cursor-pointer p-5 bg-gradient-to-b from-slate-900/95 to-teal-950/25 border-teal-500/40 hover:border-teal-400 flex flex-col justify-between gap-4"
@@ -633,8 +649,10 @@ export const LobbyHome: React.FC<LobbyHomeProps> = ({
             <ArrowRight className="w-4 h-4 stroke-[3]" />
           </button>
         </div>
+        )}
 
-        {/* MODULE 5: FACULTAD */}
+        {/* MODULE 6: FACULTAD (Opcional) */}
+        {isEnabled('facu') && (
         <div
           onClick={() => onSelectModule('facu')}
           className="duo-card group cursor-pointer p-5 bg-gradient-to-b from-slate-900/95 to-violet-950/25 border-violet-500/40 hover:border-violet-400 flex flex-col justify-between gap-4"
@@ -687,6 +705,47 @@ export const LobbyHome: React.FC<LobbyHomeProps> = ({
           >
             <span>Abrir Facultad</span>
             <ArrowRight className="w-4 h-4 stroke-[3]" />
+          </button>
+        </div>
+        )}
+
+        {/* ADD-ON MODULES DISCOVERY / STORE CARD */}
+        <div
+          onClick={onOpenModulesManager}
+          className="group cursor-pointer rounded-3xl p-5 bg-slate-900/40 hover:bg-slate-900/80 border-2 border-dashed border-slate-700 hover:border-cyan-400/70 flex flex-col justify-between gap-4 transition-all"
+        >
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <div className="w-12 h-12 rounded-2xl bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 flex items-center justify-center group-hover:scale-105 transition-transform">
+                <Blocks className="w-6 h-6" />
+              </div>
+              <span className="text-[11px] font-mono font-black px-2.5 py-1 rounded-xl bg-slate-800 text-cyan-300 border border-slate-700">
+                {availableAddons.length > 0
+                  ? `+${availableAddons.length} disponibles`
+                  : 'Todos activos ✓'}
+              </span>
+            </div>
+
+            <div>
+              <h2 className="text-lg font-black text-white">
+                {availableAddons.length > 0 ? 'Agregar Módulos' : 'Personalizar Módulos'}
+              </h2>
+              <p className="text-xs text-slate-400 font-semibold mt-0.5">
+                {availableAddons.length > 0
+                  ? `Sumá módulos opcionales a tu Jarvis: ${availableAddons
+                      .map((a) => a.shortLabel)
+                      .join(', ')}`
+                  : 'Prendé o apagá módulos opcionales sin perder tus datos'}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="w-full bg-slate-800 group-hover:bg-cyan-500 text-cyan-300 group-hover:text-slate-950 font-black py-2.5 rounded-2xl text-xs flex items-center justify-center gap-1.5 transition-colors"
+          >
+            <Plus className="w-4 h-4 stroke-[3]" />
+            <span>Administrar Módulos</span>
           </button>
         </div>
       </section>

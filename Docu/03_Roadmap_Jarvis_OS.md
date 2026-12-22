@@ -49,20 +49,18 @@ Documento vivo con el historial completo de todo lo construido hasta hoy en **Ja
 - [x] **Unificación del Dump:** eliminados los Dumps duplicados en `ModuloCalendario` y `ModuloCerebro` para centralizar todo en el **`⚡ Dump`** global.
 - [x] **Arranque 100% limpio sin datos mockeados/hardcodeados** + botón **`🧹 Empezar de cero`** en el Lobby.
 - [x] **Fix de Timer de Foco en segundo plano para PWA móvil** usando reloj real `Date.now()` + `visibilitychange`.
+- [x] **Sistema de Módulos Personalizables (`Core + Opcionales`):** base fija (`Dump`, `Rutina`, `Cerebro`) + catálogo activable (`Finanzas`, `Granja 3D`, `Salud`, `Facu`) preparado para futuro modelo comercial por módulo.
 
 ---
 
 ## 🔜 PENDIENTES (Hoja de Ruta Próximas Fases)
 
-### Fase 6 — Nuevo Módulo `ModuloLaburo` + Pulido Front-End *(se puede hacer 100% en React antes del back)*
-- [ ] **Nuevo Módulo `ModuloLaburo` (Proyectos & Clientes de Desarrollo):**
-  - Vista agrupada por **Cliente** (ej. `Sendbox`, `Coopta`, `Heladería`, `OLUA / Propios`) con contactos/equipo (`Thiago`, `Ana`, etc.).
-  - **Proyectos por cliente** con estado (`Análisis` / `En desarrollo` / `Testing / QA` / `Bloqueado` / `Producción`), ambiente/stack (GeneXus, SQL Server, React, VPS), links rápidos (repo, diccionario de datos, entorno test/prod) y barra de avance.
-  - **Tickets / Entregables por proyecto** con persona bloqueante (*"Esperando a Ana"*), fecha objetivo, registro de horas trabajadas y botón **📅 "+ A Rutina hoy"** / **🧠 "+ A Cerebro"** (y conexión directa con el Timer de Foco en categoría `Laburo` y presupuesto/cobro en `Finanzas`).
+### Fase 6 — Pulido Front-End & Módulos Opcionales Futuros *(100% React antes del back)*
 - [ ] **Modo Privacidad (`👁️` en la barra superior):** difuminar/ocultar todos los montos en ARS/USD (Lobby, Finanzas, Deudas, Créditos) con 1 clic para abrir Jarvis en público.
 - [ ] **Command Palette global (`Ctrl+K`):** buscador universal para saltar a cualquier materia, tarea, gasto, cliente 3D o bloque y disparar acciones rápidas (`> gasto`, `> lavadora`, `> +1 clase`).
 - [ ] **Extender Backlinks (`ContextBacklinksDrawer`) a `ModuloSalud` y `ModuloFacu`:** que al tocar `#AM1`, `#ACO` o `#Salud` muestre también clases vistas, notas, exámenes, turnos y compras vinculadas.
 - [ ] **Review Semanal / Analytics ("Cierre de Domingo"):** resumen automático semanal cruzando racha, horas de foco por categoría vs. ánimo diario, gastos vs. presupuesto y piezas 3D entregadas.
+- [ ] *(Opcional a futuro)* **Módulo `Proyectos / Freelance` (`ModuloLaburo`):** cuando manejes múltiples clientes freelance o ventas de apps/páginas, sumarlo como módulo opcional más en `moduleRegistry.ts` (entregables, bloqueantes, links de entornos y cobros).
 
 ### Fase 7 — Backend Real en GeneXus + SQL Server (VPS Hostinger `OLUA.com.ar`)
 - [ ] Ejecutar [01_SQL_Server_Schema.sql](./01_SQL_Server_Schema.sql) en SQL Server de la VPS.

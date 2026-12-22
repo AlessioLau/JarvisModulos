@@ -5,6 +5,7 @@ import { DumpStreamView } from './components/DumpStreamView';
 import { ContextBacklinksDrawer, ContextFocus } from './components/ContextBacklinksDrawer';
 import { QuickExpenseFromDumpModal, TopicModal } from './components/KnowledgeModals';
 import { FocusTimerWidget } from './components/FocusTimerWidget';
+import { ModulesManagerModal } from './components/ModulesManagerModal';
 import {
   exportMasterJarvisBackup,
   HubTelemetry,
@@ -12,6 +13,12 @@ import {
   readHubTelemetry,
   resetAllJarvisData
 } from './utils/unifiedStorage';
+import {
+  ConfigurableModuleId,
+  CORE_MODULE_IDS,
+  loadEnabledModules,
+  saveEnabledModules
+} from './utils/moduleRegistry';
 import {
   DailyMood,
   FocusSession,
@@ -40,7 +47,8 @@ import {
   Link2,
   Download,
   Timer,
-  GraduationCap
+  GraduationCap,
+  Blocks
 } from 'lucide-react';
 import { format } from 'date-fns';
 
@@ -68,6 +76,9 @@ export function App() {
   const [telemetry, setTelemetry] = useState<HubTelemetry>(() => readHubTelemetry());
   const [knowledge, setKnowledge] = useState<KnowledgeState>(() => loadKnowledgeState());
   const [extras, setExtras] = useState<HubExtrasState>(() => loadHubExtras());
+  const [enabledModules, setEnabledModules] = useState<ConfigurableModuleId[]>(() =>
+    loadEnabledModules()
+  );
   const [reloadNonce, setReloadNonce] = useState(0);
 
   // Global Tools Modals / Drawers
@@ -77,6 +88,26 @@ export function App() {
   const [editingTopic, setEditingTopic] = useState<JarvisTopic | null>(null);
   const [expenseBlock, setExpenseBlock] = useState<DumpBlock | null>(null);
   const [focusOpen, setFocusOpen] = useState(false);
+  const [modulesModalOpen, setModulesModalOpen] = useState(false);
+
+  // Ensure activeModule is valid & enabled
+  useEffect(() => {
+    if (
+      activeModule !== 'lobby' &&
+      !enabledModules.includes(activeModule as ConfigurableModuleId)
+    ) {
+      setActiveModule('lobby');
+    }
+  }, [activeModule, enabledModules]);
+
+  const handleToggleEnabledModule = (id: ConfigurableModuleId) => {
+    if (CORE_MODULE_IDS.includes(id)) return;
+    setEnabledModules((prev) => {
+      const next = prev.includes(id) ? prev.filter((m) => m !== id) : [...prev, id];
+      saveEnabledModules(next);
+      return next;
+    });
+  };
 
   const todayKey = format(new Date(), 'yyyy-MM-dd');
 
@@ -355,6 +386,7 @@ export function App() {
       if (ok) {
         setKnowledge(loadKnowledgeState());
         setExtras(loadHubExtras());
+        setEnabledModules(loadEnabledModules());
         setReloadNonce((n) => n + 1);
         setTelemetry(readHubTelemetry());
         alert('¡Backup Total de Jarvis OS restaurado con éxito! Todos tus módulos están actualizados.');
@@ -378,9 +410,11 @@ export function App() {
     resetAllJarvisData();
     setKnowledge(loadKnowledgeState());
     setExtras(loadHubExtras());
+    setEnabledModules(loadEnabledModules());
+    setActiveModule('lobby');
     setReloadNonce((n) => n + 1);
     setTelemetry(readHubTelemetry());
-    alert('✓ Jarvis OS quedó completamente limpio y listo para tus datos reales.');
+    alert('✓ Jarvis OS quedó completamente limpio con los módulos base (Dump, Rutina y Cerebro).');
   };
 
   const navButtons: {
@@ -448,6 +482,10 @@ export function App() {
     }
   ];
 
+  const visibleNavButtons = navButtons.filter(
+    (b) => b.id === 'lobby' || enabledModules.includes(b.id as ConfigurableModuleId)
+  );
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
       {/* Unified Persistent Top Dock */}
@@ -472,7 +510,7 @@ export function App() {
 
           {/* Module Switcher Pills */}
           <div className="flex items-center gap-0.5 sm:gap-1 bg-slate-900/90 p-1 rounded-2xl border border-slate-800 overflow-x-auto">
-            {navButtons.map((btn) => {
+            {visibleNavButtons.map((btn) => {
               const active = activeModule === btn.id;
               return (
                 <button
@@ -491,8 +529,18 @@ export function App() {
             })}
           </div>
 
-          {/* Right Global Tools: Focus Timer, Connections Explorer + Master Backup */}
+          {/* Right Global Tools: Modules Manager, Focus Timer, Connections Explorer + Master Backup */}
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setModulesModalOpen(true)}
+              className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-amber-500/50 text-[11px] font-black text-amber-300 transition-colors"
+              title="Agregar o quitar módulos opcionales de Jarvis OS"
+            >
+              <Blocks className="w-3.5 h-3.5" />
+              <span className="hidden lg:inline">Módulos</span>
+            </button>
+
             <button
               type="button"
               onClick={() => setFocusOpen((v) => !v)}
@@ -545,6 +593,7 @@ export function App() {
           {activeModule === 'lobby' && (
             <LobbyHome
               telemetry={telemetry}
+              enabledModules={enabledModules}
               manifesto={extras.manifesto}
               todayMood={extras.moodByDate[todayKey]}
               onUpdateManifesto={(nextManifesto) =>
@@ -560,6 +609,7 @@ export function App() {
               onQuickDump={(txt) => handleAddSingleBlock(txt, false)}
               onOpenExplorer={() => openContextDrawer(null)}
               onOpenFocusTimer={() => setFocusOpen(true)}
+              onOpenModulesManager={() => setModulesModalOpen(true)}
               onExportMaster={exportMasterJarvisBackup}
               onImportMaster={handleImportMaster}
               onResetAllData={handleResetAllData}
@@ -644,6 +694,13 @@ export function App() {
         block={expenseBlock}
         onClose={() => setExpenseBlock(null)}
         onConfirm={handleConfirmExpenseFromDump}
+      />
+
+      <ModulesManagerModal
+        isOpen={modulesModalOpen}
+        enabledModules={enabledModules}
+        onToggleModule={handleToggleEnabledModule}
+        onClose={() => setModulesModalOpen(false)}
       />
 
       <HubPwaBanner />

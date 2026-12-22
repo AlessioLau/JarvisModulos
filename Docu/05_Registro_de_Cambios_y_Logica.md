@@ -214,6 +214,32 @@ Reemplazamos el conteo de ticks por **dos anclas de reloj real** persistidas en 
    - Antes de retroceder al día anterior, agrega al `Set` todas las tareas de `prevRec` con `completed === true` o `rolloverDismissed === true` (si el 18 se completó, el 15 ya queda automáticamente cerrado).
 3. **Preview y descarte explícito (`handleDismissRolloverTasks`):** el banner ahora muestra el título de los pendientes antes de traerlos y suma un botón **`✕`** que marca `rolloverDismissed: true` en el día origen para descartar pendientes viejos que decidiste no hacer.
 
+---
+
+## 8. Sistema de Módulos Personalizables (`Core + Opcionales` — Base Comercial)
+
+**Archivos creados/modificados:**
+- [src/utils/moduleRegistry.ts](file:///c:/Lua/Programacion/ModulosJarvis/src/utils/moduleRegistry.ts)
+- [src/components/ModulesManagerModal.tsx](file:///c:/Lua/Programacion/ModulosJarvis/src/components/ModulesManagerModal.tsx)
+- [src/App.tsx](file:///c:/Lua/Programacion/ModulosJarvis/src/App.tsx), [src/components/LobbyHome.tsx](file:///c:/Lua/Programacion/ModulosJarvis/src/components/LobbyHome.tsx), [src/utils/unifiedStorage.ts](file:///c:/Lua/Programacion/ModulosJarvis/src/utils/unifiedStorage.ts)
+- [Docu/01_SQL_Server_Schema.sql](file:///c:/Lua/Programacion/ModulosJarvis/Docu/01_SQL_Server_Schema.sql) (`EnabledModulesJson` en `JarvisUser`)
+
+### Cómo funciona en la lógica y en el código
+1. **Registro declarativo (`MODULE_CATALOG` en `moduleRegistry.ts`):**
+   - Cada módulo tiene `tier: 'core' | 'addon'`, `name`, `tagline`, `accentClass` y `features[]`.
+   - **Base fija (`CORE_MODULE_IDS`):** `['dump', 'calendario', 'cerebro']` — siempre garantizados mediante `Set([...CORE_MODULE_IDS, ...ids])`, así ningún usuario puede dejar la app vacía por error.
+   - **Opcionales (`tier: 'addon'`):** `finanzas`, `farm3d`, `salud`, `facu`. Preparado para el día de mañana filtrar por plan/licencia pagada desde SQL Server (`JarvisUser.EnabledModulesJson`).
+2. **Carga inteligente sin romper usuarios existentes (`loadEnabledModules`):**
+   - Si no existe `jarvis_enabled_modules_v1` en `localStorage`:
+     - Un **usuario nuevo** arranca únicamente con los **3 módulos base** (`Dump`, `Rutina`, `Cerebro`).
+     - Un **usuario existente** que ya tenía datos reales guardados en `Finanzas`, `3D`, `Salud` o `Facu` (`hasNonEmptyData(...)`) recibe esos módulos activados automáticamente en la primera carga para no ocultarle nada de golpe.
+3. **Renderizado dinámico y navegación segura (`src/App.tsx` + `LobbyHome.tsx`):**
+   - La barra superior filtra `navButtons` contra `enabledModules` (`visibleNavButtons`).
+   - Un `useEffect` verifica que si apagás el módulo que estabas viendo actualmente, te devuelve automáticamente a `'lobby'`.
+   - En `LobbyHome`, las tarjetas de módulos opcionales solo se renderizan si `isEnabled(id)` es `true`, y al final aparece la tarjeta **`🧩 Agregar Módulos`** indicando cuántos módulos extra tenés disponibles para sumar.
+   - Desactivar un módulo **jamás borra sus llaves de `localStorage`**: si lo volvés a prender, recuperás todo intacto.
+
+
 
 
 
