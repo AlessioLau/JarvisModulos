@@ -13,6 +13,7 @@ import { MiniCalendar } from './MiniCalendar';
 import { JarvisMascot } from './JarvisMascot';
 import { WeekStrip } from './WeekStrip';
 import { RutinarioBar } from './RutinarioBar';
+import { DailyJournalBox } from './DailyJournalBox';
 import { TASK_AREAS } from '../utils/storage';
 import {
   ShieldAlert,
@@ -51,6 +52,7 @@ interface DesktopDashboardProps {
   optionalTasks: Task[];
   rewardTasks: Task[];
   microHabits: MicroHabit[];
+  note: string;
   areaFilter: TaskArea | 'all';
   onChangeAreaFilter: (area: TaskArea | 'all') => void;
   rolloverInfo: { sourceDate: string | null; tasks: Task[] };
@@ -76,6 +78,8 @@ interface DesktopDashboardProps {
   onToggleMicroHabit: (habitId: string) => void;
   onAddMicroHabit: (label: string) => void;
   onRemoveMicroHabit: (habitId: string, label: string) => void;
+  onChangeNote: (nextNote: string) => void;
+  onPromoteNoteToBrain: (noteText: string) => void;
   onSyncDayWithTemplates: () => void;
   onResetToDefaults: () => void;
   onImportRecords: (imported: Record<string, DayRecord>) => void;
@@ -90,6 +94,7 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
   optionalTasks,
   rewardTasks,
   microHabits,
+  note,
   areaFilter,
   onChangeAreaFilter,
   rolloverInfo,
@@ -115,6 +120,8 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
   onToggleMicroHabit,
   onAddMicroHabit,
   onRemoveMicroHabit,
+  onChangeNote,
+  onPromoteNoteToBrain,
   onSyncDayWithTemplates,
   onResetToDefaults,
   onImportRecords
@@ -633,8 +640,15 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
           </div>
         </div>
 
-        {/* COLUMNA 3 (4 cols): BÓVEDA DE RECOMPENSAS */}
+        {/* COLUMNA 3 (4 cols): DIARIO DEL DÍA + BÓVEDA DE RECOMPENSAS */}
         <div className="lg:col-span-4 flex flex-col gap-4">
+          <DailyJournalBox
+            dateStr={currentDateStr}
+            note={note}
+            onChangeNote={onChangeNote}
+            onPromoteToBrainNote={onPromoteNoteToBrain}
+          />
+
           {/* Bóveda de Recompensas */}
           <div className="bg-slate-900/90 border-2 border-slate-800 rounded-3xl p-5 shadow-xl flex flex-col gap-4">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">

@@ -239,6 +239,26 @@ Reemplazamos el conteo de ticks por **dos anclas de reloj real** persistidas en 
    - En `LobbyHome`, las tarjetas de módulos opcionales solo se renderizan si `isEnabled(id)` es `true`, y al final aparece la tarjeta **`🧩 Agregar Módulos`** indicando cuántos módulos extra tenés disponibles para sumar.
    - Desactivar un módulo **jamás borra sus llaves de `localStorage`**: si lo volvés a prender, recuperás todo intacto.
 
+---
+
+## 9. Diario / Nota del Día en `ModuloCalendario` + Promoción a Nota Fija en Cerebro
+
+**Archivos creados/modificados:**
+- [DailyJournalBox.tsx](file:///c:/Lua/Programacion/ModulosJarvis/ModuloCalendario/src/components/DailyJournalBox.tsx)
+- [ModuloCalendario/src/utils/storage.ts](file:///c:/Lua/Programacion/ModulosJarvis/ModuloCalendario/src/utils/storage.ts) (`promoteDailyNoteToBrainNote`)
+- [ModuloCalendario/src/App.tsx](file:///c:/Lua/Programacion/ModulosJarvis/ModuloCalendario/src/App.tsx) y [DesktopDashboard.tsx](file:///c:/Lua/Programacion/ModulosJarvis/ModuloCalendario/src/components/DesktopDashboard.tsx)
+
+### Cómo funciona en la lógica y en el código
+1. **Separación limpia de 3 espacios de escritura:**
+   - **`⚡ Dump`**: captura rápida conectada por `#`/`@` + conversión a tareas/gastos.
+   - **`🧠 Cerebro → Notas`**: notas permanentes/fijas (atemporales).
+   - **`📅 Rutina → Diario / Nota del Día`**: texto libre asociado a cada fecha (`DayRecord.note` en `jarvis_daily_records_v1`, ya indexado por `HistorySearchModal`).
+2. **Comportamiento reactivo al cambiar de fecha (`DailyJournalBox`):**
+   - Un `useEffect(..., [dateStr, defaultCollapsed])` colapsa la caja automáticamente en móvil cuando navegás a un día vacío (`defaultCollapsed && !note.trim()`), y la despliega sola cuando visitás un día que sí tiene texto escrito.
+3. **Promoción a Nota Fija (`promoteDailyNoteToBrainNote`):**
+   - El botón **`📌 Pasar a Nota fija (Cerebro)`** lee `jarvis_cerebro_state_v1` directo desde `localStorage`, usa la primera línea (hasta 48 caracteres) como título y crea una `BrainNote` permanente sin sacar tu nota del diario del día.
+
+
 
 
 

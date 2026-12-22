@@ -16,6 +16,7 @@ import {
   seedInitialHistoryIfEmpty,
   elevateTaskToBrain,
   syncTaskStateToLinkedBrainCard,
+  promoteDailyNoteToBrainNote,
   DEFAULT_TASK_TEMPLATES,
   TASK_AREAS
 } from './utils/storage';
@@ -30,6 +31,7 @@ import { DesktopDashboard } from './components/DesktopDashboard';
 import { PwaInstallBanner } from './components/PwaInstallBanner';
 import { WeekStrip } from './components/WeekStrip';
 import { RutinarioBar } from './components/RutinarioBar';
+import { DailyJournalBox } from './components/DailyJournalBox';
 import { HistorySearchModal } from './components/HistorySearchModal';
 import { ShieldAlert, Sparkles, Gift, CheckCircle2, Lock, Zap, History, Brain, X } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
@@ -296,6 +298,20 @@ export function App() {
     });
   };
 
+  const handleChangeNote = (nextNote: string) => {
+    persistCurrentRecord({
+      ...currentRecord,
+      note: nextNote
+    });
+  };
+
+  const handlePromoteNoteToBrain = (noteText: string) => {
+    const ok = promoteDailyNoteToBrainNote(selectedDateStr, noteText);
+    if (ok) {
+      showBridgeToast('📌 Nota del día guardada también como Nota fija en Cerebro');
+    }
+  };
+
   const handleBringRolloverTasks = () => {
     if (rolloverInfo.tasks.length === 0 || !rolloverInfo.sourceDate) return;
     sound.playCheck();
@@ -463,6 +479,7 @@ export function App() {
           optionalTasks={optionalTasks}
           rewardTasks={rewardTasks}
           microHabits={currentRecord.microHabits || []}
+          note={currentRecord.note || ''}
           areaFilter={areaFilter}
           onChangeAreaFilter={setAreaFilter}
           rolloverInfo={rolloverInfo}
@@ -488,6 +505,8 @@ export function App() {
           onToggleMicroHabit={handleToggleMicroHabit}
           onAddMicroHabit={handleAddMicroHabit}
           onRemoveMicroHabit={handleRemoveMicroHabit}
+          onChangeNote={handleChangeNote}
+          onPromoteNoteToBrain={handlePromoteNoteToBrain}
           onSyncDayWithTemplates={handleSyncDayWithTemplates}
           onResetToDefaults={handleResetToDefaults}
           onImportRecords={(imported) => {
@@ -756,6 +775,15 @@ export function App() {
               </div>
             </section>
           )}
+
+          {/* 4. DIARIO / NOTA DEL DÍA (colapsable en móvil cuando está vacío) */}
+          <DailyJournalBox
+            dateStr={selectedDateStr}
+            note={currentRecord.note || ''}
+            onChangeNote={handleChangeNote}
+            onPromoteToBrainNote={handlePromoteNoteToBrain}
+            defaultCollapsed
+          />
 
           <footer className="pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-500 font-bold flex-wrap gap-2">
             <div className="flex items-center gap-1">

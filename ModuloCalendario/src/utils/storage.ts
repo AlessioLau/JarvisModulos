@@ -465,3 +465,36 @@ export const syncTaskStateToLinkedBrainCard = (task: Task): void => {
     console.error('Error syncing task to BrainCard', e);
   }
 };
+
+/**
+ * Copies a Daily Journal note from ModuloCalendario into ModuloCerebro as a permanent BrainNote.
+ */
+export const promoteDailyNoteToBrainNote = (dateStr: string, content: string): boolean => {
+  if (!content.trim()) return false;
+  try {
+    const raw = localStorage.getItem(BRAIN_STORAGE_KEY);
+    const parsed = raw
+      ? JSON.parse(raw)
+      : { scratchpad: '', cards: [], printers: [], orders3d: [], notes: [] };
+    const notes: Array<Record<string, unknown>> = Array.isArray(parsed.notes) ? parsed.notes : [];
+
+    const firstLine = content.trim().split(/\r?\n/)[0].slice(0, 48);
+    const newNote = {
+      id: `note-from-day-${Date.now()}`,
+      title: firstLine || `Nota del ${dateStr}`,
+      content: content.trim(),
+      area: 'personal',
+      pinned: false,
+      updatedAt: dateStr
+    };
+
+    localStorage.setItem(
+      BRAIN_STORAGE_KEY,
+      JSON.stringify({ ...parsed, notes: [newNote, ...notes] })
+    );
+    return true;
+  } catch (e) {
+    console.error('Error promoting daily note to Brain', e);
+    return false;
+  }
+};
