@@ -1,6 +1,6 @@
 # 💰 Jarvis - Módulo de Finanzas (`ModuloFinanzas`)
 
-Segundo módulo de la suite **Jarvis**, diseñado con estética **Jarvis + Duolingo gamificada**, soporte **PWA instalable en el celular** e interfaz dedicada **Command Center para PC**.
+Segundo módulo de la suite **Jarvis**, diseñado con estética **Jarvis gamificada**, soporte **PWA instalable en el celular** e interfaz dedicada **Command Center para PC**.
 
 ---
 

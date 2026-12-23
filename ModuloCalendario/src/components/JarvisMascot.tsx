@@ -73,7 +73,7 @@ export const JarvisMascot: React.FC<JarvisMascotProps> = ({
             <Sparkles className="w-6 h-6" />
           )}
 
-          {/* Duolingo style mini streak flame tag */}
+          {/* Mini streak flame tag */}
           {streak > 0 && (
             <div className="absolute -bottom-1 -right-1 bg-amber-500 text-slate-950 text-[10px] font-black px-1.5 py-0.5 rounded-full border border-slate-900 flex items-center shadow">
               <Flame className="w-2.5 h-2.5 fill-current" />

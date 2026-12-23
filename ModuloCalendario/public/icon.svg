@@ -33,7 +33,7 @@
   <!-- Center 'J' Logo & Tech Flame -->
   <path d="M 290 180 L 290 270 C 290 310 260 335 220 335 C 185 335 160 315 155 285 L 195 280 C 198 295 210 305 225 305 C 245 305 255 290 255 270 L 255 180 Z" fill="url(#cyanGrad)" filter="url(#glow)"/>
 
-  <!-- Duolingo Fire Flame on top right of the Core -->
+  <!-- Streak Fire Flame on top right of the Core -->
   <path d="M 330 150 C 330 150 360 170 360 200 C 360 220 345 235 325 235 C 340 215 335 190 325 180 C 320 195 310 205 310 220 C 310 240 325 255 345 255 C 375 255 390 225 390 195 C 390 155 345 125 330 150 Z" fill="url(#goldGrad)" filter="url(#glow)" />
 </svg>
 

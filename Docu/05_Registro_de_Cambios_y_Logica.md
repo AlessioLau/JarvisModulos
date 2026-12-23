@@ -258,6 +258,25 @@ Reemplazamos el conteo de ticks por **dos anclas de reloj real** persistidas en 
 3. **Promoción a Nota Fija (`promoteDailyNoteToBrainNote`):**
    - El botón **`📌 Pasar a Nota fija (Cerebro)`** lee `jarvis_cerebro_state_v1` directo desde `localStorage`, usa la primera línea (hasta 48 caracteres) como título y crea una `BrainNote` permanente sin sacar tu nota del diario del día.
 
+---
+
+## 10. Limpieza de referencias de marca externa y fallback de micro-hábitos
+
+**Archivos modificados:**
+- UI visible y metadatos PWA: [DesktopDashboard.tsx](file:///c:/Lua/Programacion/ModulosJarvis/ModuloCalendario/src/components/DesktopDashboard.tsx), [CalendarModal.tsx](file:///c:/Lua/Programacion/ModulosJarvis/ModuloCalendario/src/components/CalendarModal.tsx), [manifest.json](file:///c:/Lua/Programacion/ModulosJarvis/ModuloCalendario/public/manifest.json)
+- Fallback de datos: [ModuloCerebro/src/utils/storage.ts](file:///c:/Lua/Programacion/ModulosJarvis/ModuloCerebro/src/utils/storage.ts)
+- Comentarios de código, estilos y documentación: [HeaderWidget.tsx](file:///c:/Lua/Programacion/ModulosJarvis/ModuloCalendario/src/components/HeaderWidget.tsx), [JarvisMascot.tsx](file:///c:/Lua/Programacion/ModulosJarvis/ModuloCalendario/src/components/JarvisMascot.tsx), [sound.ts](file:///c:/Lua/Programacion/ModulosJarvis/ModuloCalendario/src/utils/sound.ts), [ModuloCalendario/index.html](file:///c:/Lua/Programacion/ModulosJarvis/ModuloCalendario/index.html), [icon.svg](file:///c:/Lua/Programacion/ModulosJarvis/ModuloCalendario/public/icon.svg), CSS de cada módulo, `README.md` y archivos de `Docu/`.
+
+### Cómo funciona en la lógica y en el código
+1. **Textos visibles y metadatos propios de Jarvis:**
+   - En `DesktopDashboard.tsx` el título del panel de rachas pasó a **`Métricas de Racha`**.
+   - En `CalendarModal.tsx` la descripción del calendario histórico pasó a referenciar **`racha diaria`**.
+   - En `ModuloCalendario/public/manifest.json` la `description` de la PWA ahora describe una estética **`gamificada compacta`**.
+2. **Eliminación de fallback hardcodeado en `loadBrainState()` (`ModuloCerebro/src/utils/storage.ts`):**
+   - Antes, si un estado guardado viejo en `localStorage` no tenía el campo `microLabels` (o venía vacío/corrupto), la línea `Array.isArray(parsed.microLabels) ? parsed.microLabels : [...]` inyectaba un array de micro-hábitos de ejemplo precargados.
+   - Ahora cae en `[]` (array vacío), manteniendo el arranque 100% limpio para usuarios nuevos y evitando que reaparezcan hábitos de ejemplo.
+
+
 
 
 

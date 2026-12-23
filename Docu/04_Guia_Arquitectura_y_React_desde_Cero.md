@@ -38,7 +38,7 @@ ModulosJarvis/
 ├── src/                       ← 🏠 EL HUB PRINCIPAL (Jarvis OS)
 │   ├── main.tsx               ← Punto de entrada: monta <App /> dentro de index.html
 │   ├── App.tsx                ← Master Page: barra superior, módulos lazy, Foco, Backlinks
-│   ├── index.css              ← Estilos globales + botones 3D estilo Duolingo (.duo-card, .duo-btn-*)
+│   ├── index.css              ← Estilos globales + botones 3D gamificados (.duo-card, .duo-btn-*)
 │   ├── components/
 │   │   ├── LobbyHome.tsx      ← Pantalla de inicio (Manifiesto, Ánimo, Captura rápida, 5 cards)
 │   │   ├── DumpStreamView.tsx ← ⚡ Dump por Bloques + 📝 Modo Bloc Libre

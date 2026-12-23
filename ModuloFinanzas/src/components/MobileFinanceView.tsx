@@ -464,7 +464,7 @@ export const MobileFinanceView: React.FC<MobileFinanceViewProps> = ({
         )}
       </div>
 
-      {/* Bottom Duolingo-Style Tab Bar */}
+      {/* Bottom Gamified Tab Bar */}
       <nav className="sticky bottom-1 mt-1 bg-slate-950/95 backdrop-blur-md border-2 border-slate-800 rounded-2xl p-1.5 grid grid-cols-5 gap-1 shadow-xl">
         {navItems.map((item) => {
           const isActive = activeTab === item.id;

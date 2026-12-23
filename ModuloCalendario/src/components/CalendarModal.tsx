@@ -112,7 +112,7 @@ export const CalendarModal: React.FC<CalendarModalProps> = ({
                 Calendario e Histórico
               </h3>
               <p className="text-xs text-slate-400">
-                Visualiza tu constancia y racha Duolingo
+                Visualiza tu constancia y racha diaria
               </p>
             </div>
           </div>

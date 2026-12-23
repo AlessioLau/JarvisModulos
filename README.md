@@ -1,6 +1,6 @@
 # 🤖 Jarvis OS — Suite de Organización Integral
 
-Ecosistema modular de productividad personal con estética **Jarvis + Duolingo**, soporte **PWA instalable en celular** e interfaz dedicada **Command Center para PC**.
+Ecosistema modular de productividad personal con estética **Jarvis gamificada**, soporte **PWA instalable en celular** e interfaz dedicada **Command Center para PC**.
 
 Desde la raíz del proyecto corre el **Lobby Unificado (`Jarvis OS`)** que agrupa los **6 módulos** (`Rutina`, `Finanzas`, `Cerebro`, `3D`, `Salud`, `Facu`) + el **`⚡ Dump` único** (Bloques / Modo Bloc Libre) + **Timer de Foco con Ruido de Lavadora** en una sola aplicación sin datos mockeados hardcodeados, con telemetría en vivo y **Backup Maestro Total JSON**.
 
@@ -17,7 +17,7 @@ Desde la raíz del proyecto corre el **Lobby Unificado (`Jarvis OS`)** que agrup
 - **Backup Total JSON:** Exportá e importá en un único archivo los datos completos de todos los módulos, el grafo del Dump, Salud, Facu y Foco.
 
 ### 1. [`ModuloCalendario`](./ModuloCalendario) — Rutina & Diario v1.1
-- Barra compacta de micro-hábitos **`Rutinario`** en 1 toque (`Creatina`, `Dientes`, `10p Lectura`, `Duolingo`, `Hacer cama`, `Server Coop`).
+- Barra compacta de micro-hábitos **`Rutinario`** personalizable en 1 toque.
 - Tareas **Obligatorias** (con programación por días de la semana y contadores de horas), **Pendientes puntuales** por área con subtareas y **arrastre automático** de pendientes de ayer.
 - **Recompensas bloqueadas con candado** que se liberan con confeti y fanfarria al completar las obligatorias.
 - **Brain Dump diario** por fecha, tira semanal y **buscador global del historial**.

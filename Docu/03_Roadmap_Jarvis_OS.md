@@ -7,10 +7,10 @@ Documento vivo con el historial completo de todo lo construido hasta hoy en **Ja
 ## ✅ COMPLETADO (Fases 1 a 5)
 
 ### Fase 1 — `ModuloCalendario` (Rutina Diaria & Hábitos v1.1)
-- [x] Estética gamificada **Jarvis + Duolingo** con sonidos Web Audio API y confeti.
+- [x] Estética gamificada **Jarvis 3D** con sonidos Web Audio API y confeti.
 - [x] División del día en **Obligatorias**, **Opcionales / Pendientes puntuales** y **Recompensas con candado** (se destraban al completar 100% de obligatorias).
 - [x] Programación por **días de la semana** (ej. Gym Lun/Mié/Vie) y contadores de horas (`Estudio 0/3 hs`).
-- [x] Barra compacta **`Rutinario`** de micro-hábitos en 1 toque (`Creatina`, `Dientes`, `10p Lectura`, `Duolingo`, `Hacer cama`, `Server Coop`).
+- [x] Barra compacta **`Rutinario`** de micro-hábitos personalizable en 1 toque.
 - [x] Subtareas internas, etiquetas por área (`#Send`, `#3D`, `#Facu`, `#Proyectos`, `#Salud`, `#Personal`) y filtros.
 - [x] **Rollover** de pendientes de días anteriores con **marca visual de origen y contador** (`↩️ Del 14 dic` / `↩️ Arrastrada 2d`).
 - [x] Brain Dump diario por fecha con parser de líneas `.` / `x.` / `-`, tira semanal, calendario histórico y buscador global.

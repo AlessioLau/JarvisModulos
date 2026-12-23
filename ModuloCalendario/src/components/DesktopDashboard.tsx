@@ -307,7 +307,7 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
           {/* Stats */}
           <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 flex flex-col gap-2.5">
             <span className="text-xs font-black uppercase text-slate-400 tracking-wider">
-              Métricas Duolingo
+              Métricas de Racha
             </span>
             <div className="grid grid-cols-2 gap-2">
               <div className="bg-slate-950/80 p-2.5 rounded-xl border border-slate-800 text-center">

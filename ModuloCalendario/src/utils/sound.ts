@@ -38,7 +38,7 @@ class SoundEffects {
     }
   }
 
-  // Duolingo-style cheerful checkmark chime
+  // Cheerful gamified checkmark chime
   playCheck() {
     if (!this.enabled) return;
     try {

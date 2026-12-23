@@ -256,9 +256,7 @@ export const sendBrainCardToCalendarToday = (
         }));
 
       const rawMicro = localStorage.getItem(CALENDAR_MICRO_KEY);
-      const microLabels: string[] = rawMicro
-        ? JSON.parse(rawMicro)
-        : ['Creatina', 'Dientes', '10p Lectura', 'Duolingo', 'Hacer cama', 'Server Coop'];
+      const microLabels: string[] = rawMicro ? JSON.parse(rawMicro) : [];
       const microHabits = microLabels.map((label, idx) => ({
         id: `mh-${idx}-${label.toLowerCase().replace(/\s+/g, '-')}`,
         label,

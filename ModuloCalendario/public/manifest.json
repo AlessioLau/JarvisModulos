@@ -1,7 +1,7 @@
 {
   "name": "Jarvis Daily - Rutina y Recompensas",
   "short_name": "Jarvis Daily",
-  "description": "App de organización integral estilo widget Duolingo con desbloqueo de recompensas",
+  "description": "App de organización integral gamificada con desbloqueo de recompensas",
   "start_url": "/",
   "id": "/",
   "display": "standalone",

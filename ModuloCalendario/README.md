@@ -6,9 +6,9 @@ Primer módulo de la suite de organización integral **Jarvis**, diseñado con s
 
 ## ✨ Interfaces Adaptativas
 
-### 📱 1. En Celular (Progressive Web App - Estilo Widget Duolingo)
+### 📱 1. En Celular (Progressive Web App - Modo Widget Compacto)
 - **Instalable en la pantalla de inicio:** Funciona como una aplicación nativa completa, sin barras de navegación del navegador (`standalone mode`).
-- **Diseño compacto táctil:** Proporciones idénticas al widget de Duolingo de Android/iOS.
+- **Diseño compacto táctil:** Proporciones optimizadas como widget móvil para Android/iOS.
 - **Modo Offline:** Incluye Service Worker para funcionar incluso sin conexión a internet.
 - **Aviso de instalación directo:** Al abrirla en tu celular, aparece un banner para instalar con un solo clic.
 
@@ -17,7 +17,7 @@ Una interfaz pensada para aprovechar el ancho del monitor con un panel de 3 colu
 - **Columna Izquierda (Asistente & Navegación):**
   - Holograma / Núcleo de Jarvis reactivo.
   - **Mini Calendario Mensual integrado:** Viaja a cualquier día del mes con un solo clic directamente desde la pantalla.
-  - Métricas de racha Duolingo (Racha actual 🔥, récord histórico 🏆, días 100% completados).
+  - Métricas de racha diaria (Racha actual 🔥, récord histórico 🏆, días 100% completados).
   - Exportación e importación de backups JSON.
 - **Columna Central (Metas & Hábitos):**
   - Selector de fecha y barra de progreso animada.

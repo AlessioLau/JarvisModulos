@@ -201,7 +201,7 @@ export const HeaderWidget: React.FC<HeaderWidgetProps> = ({
         </button>
       </div>
 
-      {/* Duolingo Global Progress Bar */}
+      {/* Global Progress Bar */}
       <div>
         <div className="flex justify-between items-center text-[11px] font-extrabold mb-1">
           <span className="text-slate-400 flex items-center gap-1">
