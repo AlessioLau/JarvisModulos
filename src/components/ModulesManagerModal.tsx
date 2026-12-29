@@ -17,7 +17,8 @@ import {
   Wallet,
   Cpu,
   Utensils,
-  GraduationCap
+  GraduationCap,
+  Code2
 } from 'lucide-react';
 
 interface ModulesManagerModalProps {
@@ -43,6 +44,8 @@ const getModuleIcon = (id: ConfigurableModuleId) => {
       return <Utensils className="w-5 h-5" />;
     case 'facu':
       return <GraduationCap className="w-5 h-5" />;
+    case 'proyectos':
+      return <Code2 className="w-5 h-5" />;
   }
 };
 

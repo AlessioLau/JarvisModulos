@@ -30,7 +30,8 @@ import {
   Trash2,
   BookMarked,
   Blocks,
-  Plus
+  Plus,
+  Code2
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -43,7 +44,8 @@ export type HubModule =
   | 'cerebro'
   | 'farm3d'
   | 'salud'
-  | 'facu';
+  | 'facu'
+  | 'proyectos';
 
 interface LobbyHomeProps {
   telemetry: HubTelemetry;
@@ -704,6 +706,74 @@ export const LobbyHome: React.FC<LobbyHomeProps> = ({
             className="w-full duo-btn-purple text-white font-black py-2.5 rounded-2xl text-xs flex items-center justify-center gap-1.5"
           >
             <span>Abrir Facultad</span>
+            <ArrowRight className="w-4 h-4 stroke-[3]" />
+          </button>
+        </div>
+        )}
+
+        {/* MODULE 7: PROYECTOS TECH & LABURO (Opcional) */}
+        {isEnabled('proyectos') && (
+        <div
+          onClick={() => onSelectModule('proyectos')}
+          className="duo-card group cursor-pointer p-5 bg-gradient-to-b from-slate-900/95 to-sky-950/25 border-sky-500/40 hover:border-sky-400 flex flex-col justify-between gap-4"
+        >
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <div className="w-12 h-12 rounded-2xl bg-sky-500/20 border border-sky-500/50 text-sky-300 flex items-center justify-center group-hover:scale-105 transition-transform">
+                <Code2 className="w-6 h-6" />
+              </div>
+
+              {telemetry.proyectos.openBugs > 0 ? (
+                <span className="text-[11px] font-mono font-black px-2.5 py-1 rounded-xl bg-rose-950/80 text-rose-300 border border-rose-700/60">
+                  🐛 {telemetry.proyectos.openBugs} {telemetry.proyectos.openBugs === 1 ? 'bug' : 'bugs'}
+                </span>
+              ) : (
+                <span className="text-[11px] font-mono font-black px-2.5 py-1 rounded-xl bg-sky-950/80 text-sky-300 border border-sky-700/60">
+                  🔥 {telemetry.proyectos.inFocus}/{telemetry.proyectos.wipLimit} foco
+                </span>
+              )}
+            </div>
+
+            <div>
+              <h2 className="text-lg font-black text-white">Proyectos Tech & Laburo</h2>
+              <p className="text-xs text-slate-400 font-semibold mt-0.5">
+                Centro de mando propio + clientes: ¿en qué quedé?, bugs y ficha técnica
+              </p>
+            </div>
+
+            <div className="bg-slate-950/70 border border-slate-800 rounded-2xl p-3 space-y-1.5">
+              <div className="flex items-center justify-between text-xs font-extrabold">
+                <span className="text-slate-400">En foco ahora</span>
+                <span
+                  className={`font-mono ${
+                    telemetry.proyectos.inFocus > telemetry.proyectos.wipLimit
+                      ? 'text-amber-300'
+                      : 'text-sky-300'
+                  }`}
+                >
+                  {telemetry.proyectos.inFocus} / {telemetry.proyectos.wipLimit} ({telemetry.proyectos.totalActive} activos)
+                </span>
+              </div>
+              <div className="text-[11px] font-bold text-slate-300 truncate pt-1 border-t border-slate-800/80">
+                {telemetry.proyectos.topNextStep ? (
+                  <>
+                    <span className="text-sky-400 font-black">🧭 Próximo:</span>{' '}
+                    {telemetry.proyectos.topNextStep}
+                  </>
+                ) : telemetry.proyectos.topProjectName ? (
+                  <span className="text-slate-400">{telemetry.proyectos.topProjectName}</span>
+                ) : (
+                  <span className="text-slate-500">Sin proyectos cargados todavía</span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="w-full duo-btn-cyan text-slate-950 font-black py-2.5 rounded-2xl text-xs flex items-center justify-center gap-1.5"
+          >
+            <span>Abrir Proyectos</span>
             <ArrowRight className="w-4 h-4 stroke-[3]" />
           </button>
         </div>

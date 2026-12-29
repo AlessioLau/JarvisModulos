@@ -48,7 +48,8 @@ import {
   Download,
   Timer,
   GraduationCap,
-  Blocks
+  Blocks,
+  Code2
 } from 'lucide-react';
 import { format } from 'date-fns';
 
@@ -58,15 +59,24 @@ const CerebroApp = lazy(() => import('../ModuloCerebro/src/App'));
 const Farm3DApp = lazy(() => import('../Modulo3D/src/App'));
 const SaludApp = lazy(() => import('../ModuloSalud/src/App'));
 const FacuApp = lazy(() => import('../ModuloFacu/src/App'));
+const ProyectosApp = lazy(() => import('../ModuloProyectos/src/App'));
 
 export function App() {
   const [activeModule, setActiveModule] = useState<HubModule>(() => {
     const saved = localStorage.getItem('jarvis_hub_active_module') as HubModule | null;
     if (
       saved &&
-      ['lobby', 'dump', 'calendario', 'finanzas', 'cerebro', 'farm3d', 'salud', 'facu'].includes(
-        saved
-      )
+      [
+        'lobby',
+        'dump',
+        'calendario',
+        'finanzas',
+        'cerebro',
+        'farm3d',
+        'salud',
+        'facu',
+        'proyectos'
+      ].includes(saved)
     ) {
       return saved;
     }
@@ -400,7 +410,7 @@ export function App() {
 
   const handleResetAllData = () => {
     const ok1 = confirm(
-      '¿Querés vaciar TODOS los datos locales de Jarvis OS (Rutina, Finanzas, Cerebro, 3D, Salud, Facu, Dump y Foco) para empezar completamente de cero?'
+      '¿Querés vaciar TODOS los datos locales de Jarvis OS (Rutina, Finanzas, Cerebro, 3D, Salud, Facu, Proyectos, Dump y Foco) para empezar completamente de cero?'
     );
     if (!ok1) return;
     const ok2 = confirm(
@@ -479,6 +489,13 @@ export function App() {
       shortLabel: 'Facu',
       icon: <GraduationCap className="w-4 h-4" />,
       activeClass: 'bg-violet-500 text-white shadow-duo-purple'
+    },
+    {
+      id: 'proyectos',
+      label: 'Proyectos',
+      shortLabel: 'Tech',
+      icon: <Code2 className="w-4 h-4" />,
+      activeClass: 'bg-sky-500 text-slate-950 shadow-duo-cyan'
     }
   ];
 
@@ -644,6 +661,7 @@ export function App() {
           {activeModule === 'farm3d' && <Farm3DApp />}
           {activeModule === 'salud' && <SaludApp />}
           {activeModule === 'facu' && <FacuApp />}
+          {activeModule === 'proyectos' && <ProyectosApp />}
         </Suspense>
       </div>
 

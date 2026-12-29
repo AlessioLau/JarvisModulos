@@ -8,7 +8,8 @@ export default {
     "./ModuloCerebro/src/**/*.{js,ts,jsx,tsx}",
     "./ModuloSalud/src/**/*.{js,ts,jsx,tsx}",
     "./ModuloFacu/src/**/*.{js,ts,jsx,tsx}",
-    "./Modulo3D/src/**/*.{js,ts,jsx,tsx}"
+    "./Modulo3D/src/**/*.{js,ts,jsx,tsx}",
+    "./ModuloProyectos/src/**/*.{js,ts,jsx,tsx}"
   ],
   theme: {
     extend: {

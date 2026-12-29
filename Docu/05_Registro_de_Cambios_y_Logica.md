@@ -276,6 +276,37 @@ Reemplazamos el conteo de ticks por **dos anclas de reloj real** persistidas en 
    - Antes, si un estado guardado viejo en `localStorage` no tenía el campo `microLabels` (o venía vacío/corrupto), la línea `Array.isArray(parsed.microLabels) ? parsed.microLabels : [...]` inyectaba un array de micro-hábitos de ejemplo precargados.
    - Ahora cae en `[]` (array vacío), manteniendo el arranque 100% limpio para usuarios nuevos y evitando que reaparezcan hábitos de ejemplo.
 
+---
+
+## 11. Nuevo Módulo Add-on `ModuloProyectos` (Proyectos Tech & Laburo)
+
+**Archivos creados:**
+- [ModuloProyectos/src/types.ts](file:///c:/Lua/Programacion/ModulosJarvis/ModuloProyectos/src/types.ts)
+- [ModuloProyectos/src/storage.ts](file:///c:/Lua/Programacion/ModulosJarvis/ModuloProyectos/src/storage.ts)
+- [ModuloProyectos/src/components/NewProjectModal.tsx](file:///c:/Lua/Programacion/ModulosJarvis/ModuloProyectos/src/components/NewProjectModal.tsx)
+- [ModuloProyectos/src/components/ProjectWorkspace.tsx](file:///c:/Lua/Programacion/ModulosJarvis/ModuloProyectos/src/components/ProjectWorkspace.tsx)
+- [ModuloProyectos/src/App.tsx](file:///c:/Lua/Programacion/ModulosJarvis/ModuloProyectos/src/App.tsx)
+
+**Archivos integrados en el Hub:**
+- [src/utils/moduleRegistry.ts](file:///c:/Lua/Programacion/ModulosJarvis/src/utils/moduleRegistry.ts), [src/utils/unifiedStorage.ts](file:///c:/Lua/Programacion/ModulosJarvis/src/utils/unifiedStorage.ts), [src/components/ModulesManagerModal.tsx](file:///c:/Lua/Programacion/ModulosJarvis/src/components/ModulesManagerModal.tsx), [src/components/LobbyHome.tsx](file:///c:/Lua/Programacion/ModulosJarvis/src/components/LobbyHome.tsx), [src/App.tsx](file:///c:/Lua/Programacion/ModulosJarvis/src/App.tsx), [tailwind.config.js](file:///c:/Lua/Programacion/ModulosJarvis/tailwind.config.js), [tsconfig.json](file:///c:/Lua/Programacion/ModulosJarvis/tsconfig.json) y [Docu/01_SQL_Server_Schema.sql](file:///c:/Lua/Programacion/ModulosJarvis/Docu/01_SQL_Server_Schema.sql) (`TechProject`, `TechProjectItem`, `TechProjectLog`).
+
+### Cómo funciona en la lógica y en el código
+1. **Diseño anti-dispersión (Límite WIP + `"¿En qué quedé?"`):**
+   - El estado principal (`ProjectsState` en `localStorage` bajo la llave `jarvis_proyectos_state_v1`) guarda `wipLimit` (por defecto `3`) y `projects: TechProject[]`.
+   - En `ModuloProyectos/src/App.tsx`, `useMemo` calcula cuántas tarjetas tienen `status === 'en_foco'`. Si `metrics.inFocus > state.wipLimit`, se enciende una alerta visual recordando pausar algún frente antes de abrir otro.
+   - La vista híbrida divide la pantalla en **Centro de Mando** (`selectedProjectId === null`) y **Ficha Profunda (`ProjectWorkspace`)** cuando hacés clic en una tarjeta.
+2. **Retomar un proyecto en 5 segundos (`ProjectWorkspace.tsx` — 4 pestañas):**
+   - **Pestaña `¿En qué quedé? & Bitácora`:** permite editar inline `nextStep`, `lastProgress` y `blocker`. El botón **`Ya lo hice`** (`handleCompleteNextStep`) archiva automáticamente el `nextStep` en el array `logs` con fecha/hora y limpia el campo para definir el siguiente paso. El formulario de **Checkpoint** guarda una entrada cronológica y, si cargás horas, suma automáticamente a `loggedHours`.
+   - **Pestaña `Tareas, Bugs & Ideas`:** clasifica cada `ProjectItem` en `hito | bug | idea | infra` con prioridad `alta | media | baja`. Las ideas no ensucian la barra de progreso (`getProjectProgress` calcula el `%` solo sobre ítems accionables). El botón **`🧭 Fijar próximo`** copia cualquier tarea al campo `nextStep` en 1 clic.
+   - **Pestaña `Ficha Técnica & Accesos`:** centraliza `repoUrl`, `deployUrl`, `localPath` (con botón de copiar al portapapeles usando `navigator.clipboard.writeText`), `infraSummary`, chips editables de `stack`, `links` personalizados y `techNotes` monoespaciadas.
+   - **Pestaña `Cliente & Horas`:** pensada para diferenciar proyectos `propio`, `cliente` y `freelance`, con cliente/referente, presupuesto en ARS/USD, estado de cobro y botones rápidos `+0.5h / +1h / +2h / +4h`.
+3. **Puente directo a `ModuloCalendario` (`sendProjectTaskToTodayRoutine` en `storage.ts`):**
+   - Lee `jarvis_daily_records_v1` del día de hoy, agrega una tarea puntual (`isOneOff: true`) con prefijo `[CODIGO] Título` evitando duplicados, recalcula las estadísticas con `calculateRecordStats` y guarda.
+   - Se puede disparar tanto desde el Centro de Mando (sobre el `nextStep`) como desde cualquier ítem dentro del proyecto.
+4. **Integración como Add-on limpio:**
+   - Registrado como `'proyectos'` (`tier: 'addon'`) en `MODULE_CATALOG`. Se activa/desactiva desde **`Módulos`** sin perder datos, entra automáticamente en **`Backup Total` / `Restaurar` / `Empezar de cero`**, y muestra telemetría en vivo en el **Lobby** (`En foco X/Y`, bugs abiertos y próximo paso prioritario).
+
+
 
 
 

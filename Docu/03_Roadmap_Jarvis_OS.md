@@ -49,7 +49,8 @@ Documento vivo con el historial completo de todo lo construido hasta hoy en **Ja
 - [x] **Unificación del Dump:** eliminados los Dumps duplicados en `ModuloCalendario` y `ModuloCerebro` para centralizar todo en el **`⚡ Dump`** global.
 - [x] **Arranque 100% limpio sin datos mockeados/hardcodeados** + botón **`🧹 Empezar de cero`** en el Lobby.
 - [x] **Fix de Timer de Foco en segundo plano para PWA móvil** usando reloj real `Date.now()` + `visibilitychange`.
-- [x] **Sistema de Módulos Personalizables (`Core + Opcionales`):** base fija (`Dump`, `Rutina`, `Cerebro`) + catálogo activable (`Finanzas`, `Granja 3D`, `Salud`, `Facu`) preparado para futuro modelo comercial por módulo.
+- [x] **Sistema de Módulos Personalizables (`Core + Opcionales`):** base fija (`Dump`, `Rutina`, `Cerebro`) + catálogo activable (`Finanzas`, `Granja 3D`, `Salud`, `Facu`, `Proyectos Tech`) preparado para futuro modelo comercial por módulo.
+- [x] **`ModuloProyectos` (Proyectos Tech & Laburo):** Centro de Mando híbrido para proyectos Propios, Clientes y Freelance con límite de foco activo (WIP configurable), bloque `"¿En qué quedé?"` + bitácora de checkpoints, tareas/bugs/ideas con envío directo a Rutina hoy, ficha técnica (repo, deploy, carpeta local, VPS/BD, stack, enlaces y notas) y registro de horas/presupuesto.
 
 ---
 
@@ -60,7 +61,7 @@ Documento vivo con el historial completo de todo lo construido hasta hoy en **Ja
 - [ ] **Command Palette global (`Ctrl+K`):** buscador universal para saltar a cualquier materia, tarea, gasto, cliente 3D o bloque y disparar acciones rápidas (`> gasto`, `> lavadora`, `> +1 clase`).
 - [ ] **Extender Backlinks (`ContextBacklinksDrawer`) a `ModuloSalud` y `ModuloFacu`:** que al tocar `#AM1`, `#ACO` o `#Salud` muestre también clases vistas, notas, exámenes, turnos y compras vinculadas.
 - [ ] **Review Semanal / Analytics ("Cierre de Domingo"):** resumen automático semanal cruzando racha, horas de foco por categoría vs. ánimo diario, gastos vs. presupuesto y piezas 3D entregadas.
-- [ ] *(Opcional a futuro)* **Módulo `Proyectos / Freelance` (`ModuloLaburo`):** cuando manejes múltiples clientes freelance o ventas de apps/páginas, sumarlo como módulo opcional más en `moduleRegistry.ts` (entregables, bloqueantes, links de entornos y cobros).
+- [x] **Módulo `Proyectos Tech & Laburo` (`ModuloProyectos`):** implementado como módulo opcional activable desde el catálogo (`moduleRegistry.ts`).
 
 ### Fase 7 — Backend Real en GeneXus + SQL Server (VPS Hostinger `OLUA.com.ar`)
 - [ ] Ejecutar [01_SQL_Server_Schema.sql](./01_SQL_Server_Schema.sql) en SQL Server de la VPS.

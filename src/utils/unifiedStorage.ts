@@ -18,6 +18,10 @@ import {
   calculateCareerAverage,
   loadFacuState
 } from '../../ModuloFacu/src/storage';
+import {
+  PROJECTS_STORAGE_KEY,
+  loadProjectsState
+} from '../../ModuloProyectos/src/storage';
 import { KNOWLEDGE_STORAGE_KEY, loadKnowledgeState } from '../knowledge/engine';
 import {
   HUB_EXTRAS_STORAGE_KEY,
@@ -76,6 +80,14 @@ export interface HubTelemetry {
     finalCount: number;
     average: number | null;
     nextExamText: string | null;
+  };
+  proyectos: {
+    inFocus: number;
+    wipLimit: number;
+    totalActive: number;
+    openBugs: number;
+    topProjectName: string | null;
+    topNextStep: string | null;
   };
   extras: {
     focusMinutesToday: number;
@@ -195,6 +207,17 @@ export const readHubTelemetry = (): HubTelemetry => {
     }
   }
 
+  // 7. Tech Projects telemetry
+  const proyectos = loadProjectsState();
+  const focusedProjects = proyectos.projects.filter((p) => p.status === 'en_foco');
+  const activeProjects = proyectos.projects.filter((p) => p.status !== 'archivado');
+  const openBugs = proyectos.projects.reduce(
+    (sum, p) => sum + p.items.filter((i) => i.kind === 'bug' && !i.done).length,
+    0
+  );
+  const topProject =
+    focusedProjects.find((p) => p.nextStep.trim().length > 0) || focusedProjects[0] || null;
+
   return {
     calendar: {
       streak: streakStats.currentStreak,
@@ -245,6 +268,14 @@ export const readHubTelemetry = (): HubTelemetry => {
       average: facuAvg.avg,
       nextExamText
     },
+    proyectos: {
+      inFocus: focusedProjects.length,
+      wipLimit: proyectos.wipLimit,
+      totalActive: activeProjects.length,
+      openBugs,
+      topProjectName: topProject ? `${topProject.code} • ${topProject.name}` : null,
+      topNextStep: topProject?.nextStep?.trim() || null
+    },
     extras: {
       focusMinutesToday
     }
@@ -262,6 +293,7 @@ const ALL_JARVIS_KEYS = [
   KNOWLEDGE_STORAGE_KEY,
   HEALTH_STORAGE_KEY,
   FACU_STORAGE_KEY,
+  PROJECTS_STORAGE_KEY,
   HUB_EXTRAS_STORAGE_KEY,
   ENABLED_MODULES_STORAGE_KEY,
   'jarvis_focus_live_v1'

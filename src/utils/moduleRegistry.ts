@@ -5,7 +5,8 @@ export type ConfigurableModuleId =
   | 'finanzas'
   | 'farm3d'
   | 'salud'
-  | 'facu';
+  | 'facu'
+  | 'proyectos';
 
 export interface ModuleDefinition {
   id: ConfigurableModuleId;
@@ -87,6 +88,15 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     tier: 'addon',
     accentClass: 'border-violet-500/50 bg-violet-950/30 text-violet-300',
     features: ['Cuenta regresiva finales', 'Grilla semanal cursado', 'Promedio y avance carrera']
+  },
+  {
+    id: 'proyectos',
+    name: 'Proyectos Tech & Laburo',
+    shortLabel: 'Proyectos',
+    tagline: 'Centro de mando para proyectos propios y clientes: foco WIP, ¿en qué quedé?, bugs y ficha técnica',
+    tier: 'addon',
+    accentClass: 'border-sky-500/50 bg-sky-950/30 text-sky-300',
+    features: ['Límite de foco activo', '¿En qué quedé? + Bitácora', 'Tareas → Rutina y ficha técnica']
   }
 ];
 
@@ -145,6 +155,9 @@ export const loadEnabledModules = (): ConfigurableModuleId[] => {
     }
     if (hasNonEmptyData('jarvis_facu_state_v1', ['subjects', 'schedule'])) {
       initial.push('facu');
+    }
+    if (hasNonEmptyData('jarvis_proyectos_state_v1', ['projects'])) {
+      initial.push('proyectos');
     }
 
     saveEnabledModules(initial);

@@ -23,6 +23,7 @@
     "ModuloCerebro/src",
     "ModuloSalud/src",
     "ModuloFacu/src",
-    "Modulo3D/src"
+    "Modulo3D/src",
+    "ModuloProyectos/src"
   ]
 }
